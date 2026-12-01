@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://manajemenrisiko.semestateknologiutama.com/sitemap.xml
+Sitemap: https://manajemenrisikobpr.semestateknologiutama.com/sitemap.xml
