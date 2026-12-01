@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Dokumen | Spesifikasi kebutuhan & rancangan teknis (pra-pengembangan) |
-| Versi | 2.0 — 1 Desember 2026 |
+| Versi | 2.1 — 1 Desember 2026 |
 | Status | Diperbarui: disesuaikan dengan ketentuan OJK untuk BPR/BPRS (versi 1.0 bertema umum) |
 | Acuan | POJK 13/POJK.03/2015, POJK 23/POJK.03/2018 dan SEOJK pelaksananya, ISO 31000:2018, rancangan 35 fitur, purwarupa UI |
 | Aplikasi | `bprrisk.semestateknologiutama.com` |
@@ -238,7 +238,7 @@ Format tiap butir: **ID** — kebutuhan. *Kriteria penerimaan* ditulis ringkas; 
 - **F-CTX-02** Analisis konteks internal (struktur, SDM, teknologi, keuangan, infrastruktur, kebijakan, proses, budaya) dan eksternal (regulasi, politik, ekonomi, sosial, teknologi, lingkungan, stakeholder, industri) dengan sifat kekuatan/kelemahan/peluang/ancaman.
 - **F-CTX-03** Catatan komunikasi & konsultasi pemangku kepentingan (FGD, rapat, sosialisasi) dengan tanggal, peserta, keputusan, lampiran.
 - **F-CTX-04** Kriteria risiko dapat dikonfigurasi Risk Administrator: skala kemungkinan (1–5, deskripsi & frekuensi), skala dampak multidimensi (keuangan, operasional, reputasi, hukum, keselamatan, dst. — dimensi dapat ditambah), matriks level, ambang level, appetite/tolerance/capacity per kategori, kriteria penerimaan.
-- **F-CTX-06** Kajian risiko **Produk dan Aktivitas Baru (PAB)** — *sudah diterapkan*: jenis produk/aktivitas (penghimpunan dana, penyaluran kredit/pembiayaan, jasa, layanan elektronik/digital, kerja sama, alih daya, jaringan kantor, lainnya), perkiraan nilai/volume, unit pengusul, rencana peluncuran, latar belakang & target pasar, asumsi/SOP/kesiapan sistem, dampak terhadap profil risiko per jenis risiko, kesimpulan SKMR/PE MR, organ yang menyetujui (Direksi, Dewan Komisaris; **DPS hanya untuk BPRS**) dan tanggalnya. Risiko dapat dikaitkan ke kajian; kajian diunduh sebagai PDF bertanda tangan tiga pihak. Pengguna bercakupan unit hanya melihat risiko unitnya di PDF.
+- **F-CTX-06** Kajian risiko **Produk dan Aktivitas Baru (PAB)** — *sudah diterapkan*: jenis produk/aktivitas (penghimpunan dana, penyaluran kredit/pembiayaan, jasa, layanan elektronik/digital, kerja sama, alih daya, jaringan kantor, lainnya), perkiraan nilai/volume, unit pengusul, rencana peluncuran, latar belakang & target pasar, asumsi/SOP/kesiapan sistem, dampak terhadap profil risiko per jenis risiko, kesimpulan SKMR/PE MR, organ yang menyetujui (Direksi, Dewan Komisaris; **DPS hanya untuk BPRS**) dan tanggalnya, serta tanggal dan nomor pelaporan rencana produk/aktivitas kepada OJK (kartu menandai yang belum dilaporkan). Risiko dapat dikaitkan ke kajian; kajian diunduh sebagai PDF bertanda tangan tiga pihak. Pengguna bercakupan unit hanya melihat risiko unitnya di PDF.
 - **F-CTX-05** Perubahan kriteria **berversi**: risiko yang dinilai dengan versi lama tetap menyimpan versi kriterianya; sistem menawarkan penilaian ulang massal.
 
 ### 4.4 Identifikasi risiko (fitur #4, #30)
@@ -372,6 +372,7 @@ Format tiap butir: **ID** — kebutuhan. *Kriteria penerimaan* ditulis ringkas; 
 - **F-PRF-05** **Tingkat risiko** dihitung dari matriks inheren × KPMR (§5.9); **peringkat komposit indikatif** dihitung tertimbang (§5.10). Penilai dapat **menetapkan** komposit berbeda dengan alasan wajib.
 - **F-PRF-06** Finalisasi mensyaratkan seluruh jenis risiko wajib memiliki peringkat inheren dan KPMR; penilaian final tidak dapat diubah atau dihapus. Perbandingan dengan posisi final sebelumnya (memburuk/membaik) dan tren komposit.
 - **F-PRF-07** Laporan Profil Risiko PDF: identitas, ringkasan tingkat risiko, analisis per jenis risiko, kesimpulan & rencana tindak, matriks, dan kolom tanda tangan (SKMR/PE MR, Direksi, Dewan Komisaris).
+- **F-PRF-09** **Tindak lanjut** profil final: tanggal dan hasil pembahasan oleh Direksi & Dewan Komisaris (pilar pengawasan aktif), tanggal dan nomor surat penyampaian kepada OJK (nomor wajib bila tanggal diisi; tanggal tidak boleh mendatang). Daftar menandai profil final yang belum disampaikan; data tampil di PDF. Penilaian tetap terkunci.
 - **F-PRF-08** Hak: disusun Super Admin/Risk Admin/Risk Manager; dibaca Direksi, Dewan Komisaris/DPS, dan SKAI; tidak tersedia bagi peran bercakupan unit. Setiap perubahan peringkat dicatat di audit trail.
 
 ### 4.20 Integrasi (fitur #29) — lihat §15.
@@ -477,7 +478,7 @@ jenis risiko wajib = fase "all" (kredit, operasional, kepatuhan, likuiditas)
                    + fase "large" (reputasi, stratejik; BPRS: imbal hasil, investasi) bila penerapan_penuh
 ```
 
-Penerapan penuh menandai kewajiban SKMR dan Komite Manajemen Risiko; selain itu fungsi MR dapat dijalankan Pejabat Eksekutif. Ambang dan pembagian fase adalah nilai bawaan yang wajib dicocokkan dengan ketentuan yang berlaku.
+Penerapan penuh menandai kewajiban SKMR dan Komite Manajemen Risiko (Pengaturan Organisasi menampilkan peringatan bila keduanya belum ditetapkan); selain itu fungsi MR dapat dijalankan Pejabat Eksekutif. Ambang dan pembagian fase adalah nilai bawaan yang wajib dicocokkan dengan ketentuan yang berlaku.
 
 ### 5.8 Penomoran
 
@@ -651,8 +652,8 @@ Semua tabel memiliki `id` (ULID), `organization_id`, `created_at`, `updated_at`,
 | `risk_versions` | risk_id, version, inherent_l, inherent_i, inherent_dims(JSON), residual_l, residual_i, residual_dims, target_l, target_i, note, approved_at, approved_by |
 | `risk_snapshots` | risk_id, period (YYYY-MM), residual_score, residual_exposure, level, status (untuk tren) |
 | `risk_quarter_targets` | risk_id, year, quarter, target_l, target_i, target_score, target_exposure (selaras RBB) |
-| `scopes` | name, kind (regular/pab), pab_type, transaction_value, unit_id, decision_organ, decision_date, objective, boundaries, area, conclusion |
-| `risk_profiles` | year, semester (1/2), bank_type, status (draft/final), composite_rating, composite_final, composite_reason, assessor, assessed_at, conclusion, finalized_at — unik (organization_id, year, semester) |
+| `scopes` | name, kind (regular/pab), pab_type, transaction_value, unit_id, decision_organ, decision_date, ojk_reported_at, ojk_report_ref, objective, boundaries, area, conclusion |
+| `risk_profiles` | year, semester (1/2), bank_type, status (draft/final), composite_rating, composite_final, composite_reason, assessor, assessed_at, conclusion, finalized_at, board_reviewed_at, board_review_note, reported_at, report_ref — unik (organization_id, year, semester) |
 | `risk_profile_items` | risk_profile_id, risk_type, mandatory, weight, inherent_rating, kpmr_rating, level, inherent_analysis, kpmr_analysis, register(JSON snapshot), sort |
 | `controls` | code, name, objective, description, owner_id, frequency, type (preventive/detective/corrective), mode (manual/automated), last_tested_at |
 | `risk_control` | risk_id, control_id |
@@ -991,7 +992,7 @@ Total sampai 1.0: ± 20 minggu (5 bulan). Setiap fase ditutup dengan demo, UAT, 
 27. Modal inti di bawah ambang menandai reputasi dan stratejik sebagai *bertahap*; di atas ambang seluruh jenis risiko wajib.
 28. Profil risiko posisi yang sama tidak dapat dibuat dua kali; finalisasi ditolak bila jenis risiko wajib belum dinilai atau komposit ditetapkan berbeda tanpa alasan; profil final tidak dapat diubah/dihapus; PDF dapat diunduh Dewan Komisaris.
 29. Tingkat risiko mengikuti matriks §5.9 (mis. inheren 4 × KPMR 3 → 4) dan komposit indikatif mengikuti §5.10.
-30. Kajian PAB wajib memiliki jenis produk/aktivitas; DPS hanya dapat dipilih BPRS; risiko yang dikaitkan tampil di PDF sesuai cakupan unit pengguna.
+30. Kajian PAB wajib memiliki jenis produk/aktivitas; tanggal pelaporan ke OJK tidak boleh mendatang; DPS hanya dapat dipilih BPRS; risiko yang dikaitkan tampil di PDF sesuai cakupan unit pengguna.
 31. Peran bercakupan unit tidak dapat membuka Profil Risiko.
 
 ---
@@ -1123,3 +1124,4 @@ Submit (pengaju), Review (menelaah tanpa memutus), Revisi (dikembalikan untuk pe
 |---|---|---|---|
 | 1.0 | 5 Okt 2026 | Draf awal berdasarkan rancangan 35 fitur dan purwarupa | Tim ManRisk |
 | 2.0 | 1 Des 2026 | Disesuaikan untuk BPR/BPRS: acuan POJK 13/POJK.03/2015 & 23/POJK.03/2018, peran Dewan Komisaris/DPS, Profil BPR, taksonomi jenis risiko POJK, skema 5 peringkat OJK, Profil Risiko semesteran (§4.21, §5.9–5.11), kajian Produk & Aktivitas Baru, pilar POJK, laporan dan skenario uji baru; nama aplikasi BPR RISK MANAJEMEN SISTEM | Tim BPR RISK |
+| 2.1 | 1 Des 2026 | Tindak lanjut profil risiko (pembahasan Direksi/Dewan Komisaris, penyampaian ke OJK), pelaporan PAB ke OJK, peringatan kelengkapan SKMR/Komite MR; pemetaan kepatuhan di `docs/KEPATUHAN-POJK.md` | Tim BPR RISK |

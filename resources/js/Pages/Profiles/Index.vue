@@ -29,12 +29,14 @@ const trendChart = computed(() => (props.trend.length ? { tooltip: { trigger: 'a
     <Kpi label="Kelompok penerapan" :value="bank.large ? 'Penuh' : 'Bertahap'" :sub="bank.modal_inti ? `modal inti ${fmt.money(bank.modal_inti)}` : 'isi modal inti di Pengaturan Organisasi'" />
   </div>
   <div class="s-grid">
-    <div class="card" style="grid-column:span 8"><div class="card-b flush tbl-wrap"><table class="tbl"><thead><tr><th>Posisi</th><th>Penyusun</th><th>Komposit</th><th>Status</th><th></th></tr></thead><tbody>
+    <div class="card" style="grid-column:span 8"><div class="card-b flush tbl-wrap"><table class="tbl"><thead><tr><th>Posisi</th><th>Penyusun</th><th>Komposit</th><th>Status</th><th>Dibahas Direksi/Dekom</th><th>Disampaikan ke OJK</th><th></th></tr></thead><tbody>
       <tr v-for="p in profiles.data" :key="p.id"><td class="t-main"><Link :href="`/risk-profiles/${p.id}`" class="code-link">{{ p.semester === 1 ? 'Juni' : 'Desember' }} {{ p.year }}</Link><div class="t-sub">{{ p.bank_type === 'bprs' ? 'BPR Syariah' : 'BPR' }}</div></td><td class="t-sub">{{ p.assessor || p.creator?.name || '—' }}<div class="hint">{{ fmt.date(p.assessed_at) }}</div></td>
         <td><span v-if="p.composite_final || p.composite_rating" class="lv" :class="`lv-${RLV[p.composite_final || p.composite_rating]}`"><i></i>{{ rating(p.composite_final || p.composite_rating) }}</span><span v-else class="muted">—</span></td>
         <td><Pill :value="p.status === 'final' ? 'Final' : 'Draf'" :tone="p.status === 'final' ? 'ok' : 'warn'" /></td>
+        <td class="t-sub">{{ p.board_reviewed_at ? fmt.date(p.board_reviewed_at) : (p.status === 'final' ? 'belum' : '—') }}</td>
+        <td><span v-if="p.reported_at" class="t-sub">{{ fmt.date(p.reported_at) }}<div class="hint">{{ p.report_ref }}</div></span><span v-else-if="p.status === 'final'" class="pill warn">belum disampaikan</span><span v-else class="muted">—</span></td>
         <td><span class="row" style="justify-content:flex-end"><Link :href="`/risk-profiles/${p.id}`" class="btn sm c-blue">{{ p.status === 'draft' && can.write ? 'Nilai' : 'Lihat' }}</Link><ConfirmButton v-if="can.delete && p.status === 'draft'" :href="`/risk-profiles/${p.id}`" /></span></td></tr>
-      <tr v-if="!profiles.data.length"><td colspan="5" class="hint">Belum ada penilaian profil risiko. Buat penilaian untuk posisi {{ due.label }}.</td></tr>
+      <tr v-if="!profiles.data.length"><td colspan="7" class="hint">Belum ada penilaian profil risiko. Buat penilaian untuk posisi {{ due.label }}.</td></tr>
     </tbody></table></div><Pagination :data="profiles" /></div>
     <div class="card" style="grid-column:span 4"><div class="card-h"><h3>Tren peringkat komposit</h3><span class="sub">1 = Low · 5 = High</span></div><div class="card-b"><Chart v-if="trendChart" :option="trendChart" height="220px" /><p v-else class="hint">Belum ada penilaian final.</p></div></div>
     <div class="card" style="grid-column:span 6"><div class="card-h"><h3>Jenis risiko yang dinilai</h3><span class="sub">{{ bank.type_label }}</span></div><div class="card-b flush tbl-wrap"><table class="tbl"><thead><tr><th>Kode</th><th>Jenis risiko</th><th>Kewajiban</th><th>Terakhir</th></tr></thead><tbody>

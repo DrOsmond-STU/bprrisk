@@ -157,6 +157,7 @@ Route::middleware(['auth', 'session.policy', 'password.fresh', 'throttle:app'])-
     Route::post('/risk-profiles', [RiskProfileController::class, 'store'])->name('profiles.store');
     Route::get('/risk-profiles/{profile}', [RiskProfileController::class, 'show'])->name('profiles.show');
     Route::put('/risk-profiles/{profile}/items', [RiskProfileController::class, 'saveItems'])->name('profiles.items');
+    Route::put('/risk-profiles/{profile}/governance', [RiskProfileController::class, 'governance'])->name('profiles.governance');
     Route::post('/risk-profiles/{profile}/finalize', [RiskProfileController::class, 'finalize'])->name('profiles.finalize');
     Route::get('/risk-profiles/{profile}/pdf', [RiskProfileController::class, 'pdf'])->middleware('throttle:20,1')->name('profiles.pdf');
     Route::delete('/risk-profiles/{profile}', [RiskProfileController::class, 'destroy'])->name('profiles.destroy');

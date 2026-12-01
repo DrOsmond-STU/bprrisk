@@ -3,7 +3,7 @@
 Aplikasi manajemen risiko terintegrasi untuk **BPR dan BPR Syariah** sesuai **POJK 13/POJK.03/2015** (Penerapan Manajemen Risiko bagi BPR) dan **POJK 23/POJK.03/2018** (Penerapan Manajemen Risiko bagi BPRS), dengan proses **ISO 31000:2018**, untuk PT Semesta Teknologi Utama.
 Stack: **Laravel 13 (PHP 8.3) · MySQL/MariaDB · Inertia.js 2 + Vue 3 · Vite · ECharts**.
 
-Spesifikasi lengkap: [`docs/SPESIFIKASI-PENGEMBANGAN.md`](docs/SPESIFIKASI-PENGEMBANGAN.md) · Panduan deploy: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · Purwarupa UI (HTML statis): [`prototype/`](prototype/).
+Spesifikasi lengkap: [`docs/SPESIFIKASI-PENGEMBANGAN.md`](docs/SPESIFIKASI-PENGEMBANGAN.md) · Pemetaan kepatuhan POJK: [`docs/KEPATUHAN-POJK.md`](docs/KEPATUHAN-POJK.md) · Panduan deploy: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · Purwarupa UI (HTML statis): [`prototype/`](prototype/).
 
 ## Modul
 

@@ -12,6 +12,7 @@
   <tr><th>Jenis</th><td>{{ $pab_types[$s->pab_type] ?? '—' }}</td><th style="width:18%">Perkiraan nilai / volume</th><td>{{ $rp($s->transaction_value) }}</td></tr>
   <tr><th>Unit pengusul</th><td>{{ $s->unit?->name ?? '—' }}</td><th>Rencana peluncuran</th><td>{{ $s->period ?: '—' }}</td></tr>
   <tr><th>Disetujui oleh</th><td>{{ $organs[$s->decision_organ] ?? '—' }}</td><th>Tanggal persetujuan</th><td>{{ $s->decision_date?->translatedFormat('d F Y') ?? '—' }}</td></tr>
+  <tr><th>Dilaporkan kepada OJK</th><td>{{ $s->ojk_reported_at?->translatedFormat('d F Y') ?? 'Belum dilaporkan' }}</td><th>Nomor / referensi</th><td>{{ $s->ojk_report_ref ?: '—' }}</td></tr>
   <tr><th>Latar belakang &amp; target pasar</th><td colspan="3" style="white-space:pre-line">{{ $s->objective ?: '—' }}</td></tr>
   <tr><th>Asumsi, SOP &amp; kesiapan</th><td colspan="3" style="white-space:pre-line">{{ $s->boundaries ?: '—' }}</td></tr>
 </table>

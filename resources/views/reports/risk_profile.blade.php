@@ -10,6 +10,10 @@
   <tr><th style="width:24%">Posisi</th><td>{{ $p->semester === 1 ? 'Akhir Juni' : 'Akhir Desember' }} {{ $p->year }}</td><th style="width:18%">Status</th><td>{{ $p->status === 'final' ? 'Final · ' . $p->finalized_at?->format('d/m/Y') : 'Draf' }}</td></tr>
   <tr><th>Jenis bank</th><td>{{ config('manrisk.ojk.bank_types')[$p->bank_type] ?? $p->bank_type }}</td><th>Dasar penilaian</th><td>{{ $regulation['code'] }}</td></tr>
   <tr><th>Penyusun</th><td>{{ $p->assessor ?: ($p->creator?->name ?? '—') }}</td><th>Tanggal penilaian</th><td>{{ $p->assessed_at?->translatedFormat('d F Y') ?? '—' }}</td></tr>
+  @if($p->status === 'final')
+  <tr><th>Dibahas Direksi &amp; Dewan Komisaris</th><td>{{ $p->board_reviewed_at?->translatedFormat('d F Y') ?? 'Belum' }}</td><th>Disampaikan ke OJK</th><td>{{ $p->reported_at ? $p->reported_at->translatedFormat('d F Y') . ($p->report_ref ? ' · ' . $p->report_ref : '') : 'Belum' }}</td></tr>
+  @if($p->board_review_note)<tr><th>Hasil pembahasan</th><td colspan="3" style="white-space:pre-line">{{ $p->board_review_note }}</td></tr>@endif
+  @endif
 </table>
 <table class="kpis"><tr><td>Peringkat komposit<b>{!! $lvl($composite) !!}</b></td><td>Komposit hasil perhitungan<b style="font-size:12px">{!! $lvl($p->composite_rating) !!}</b></td><td>Jenis risiko dinilai<b>{{ $p->items->whereNotNull('level')->count() }} / {{ $p->items->count() }}</b></td></tr></table>
 @if($p->composite_final && $p->composite_final !== $p->composite_rating && $p->composite_reason)

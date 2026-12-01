@@ -21,7 +21,7 @@ class RiskProfile extends Model
     // status, peringkat komposit indikatif, pembuat, dan finalisasi hanya diisi server lewat forceFill
     protected $fillable = ['year', 'semester', 'assessor', 'assessed_at', 'conclusion', 'composite_final', 'composite_reason'];
 
-    protected $casts = ['assessed_at' => 'date', 'finalized_at' => 'datetime', 'composite_rating' => 'integer', 'composite_final' => 'integer', 'year' => 'integer', 'semester' => 'integer'];
+    protected $casts = ['assessed_at' => 'date', 'finalized_at' => 'datetime', 'board_reviewed_at' => 'date', 'reported_at' => 'date', 'composite_rating' => 'integer', 'composite_final' => 'integer', 'year' => 'integer', 'semester' => 'integer'];
 
     public const SEMESTERS = [1 => 'Semester I (posisi akhir Juni)', 2 => 'Semester II (posisi akhir Desember)'];
 

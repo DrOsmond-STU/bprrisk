@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import PageHead from '../../Components/PageHead.vue';
 import Field from '../../Components/Field.vue';
@@ -10,6 +11,14 @@ const form = useForm({ name: props.organization.name, code: props.organization.c
 const roles = usePage().props.labels.roles;
 const trustLabel = (d) => (d ? `${d} hari` : 'Tidak diizinkan (kode selalu diminta)');
 const isSuper = usePage().props.auth.user.role === 'super_admin';
+// Kelengkapan organ manajemen risiko bagi bank dengan modal inti >= ambang (SKMR dan Komite Manajemen Risiko)
+const govGaps = computed(() => {
+  if (!(Number(form.settings.modal_inti) >= props.ojk.threshold)) return [];
+  const g = [];
+  if (form.settings.risk_function !== 'skmr') g.push('Satuan Kerja Manajemen Risiko (SKMR) belum ditetapkan sebagai pelaksana fungsi manajemen risiko');
+  if (!(form.settings.committees || []).includes('risk_management')) g.push('Komite Manajemen Risiko belum dibentuk');
+  return g;
+});
 </script>
 <template>
   <Head title="Pengaturan organisasi" />
@@ -28,6 +37,7 @@ const isSuper = usePage().props.auth.user.role === 'super_admin';
         <Field v-model="form.settings.total_aset" type="number" min="0" step="1000000" label="Total aset (Rp)" :disabled="!isSuper" :error="form.errors['settings.total_aset']" /></div>
       <div class="alert-box" :class="ojk.large ? 'ok' : 'info'"><Icon name="info" /><span v-if="ojk.large">Modal inti mencapai ambang: bank wajib memiliki <b>Satuan Kerja Manajemen Risiko (SKMR)</b> dan <b>Komite Manajemen Risiko</b>, serta mengelola seluruh jenis risiko.</span><span v-else>Modal inti di bawah ambang (atau belum diisi): fungsi manajemen risiko dapat dijalankan <b>Pejabat Eksekutif</b> yang ditunjuk; jenis risiko bertanda "bertahap" diterapkan sesuai ketentuan peralihan.</span></div>
       <div class="form-grid cols-2"><Field v-model="form.settings.risk_function" type="select" label="Pelaksana fungsi manajemen risiko" :options="ojk.risk_functions" :disabled="!isSuper" /><Field v-model="form.settings.committees" type="multi" label="Komite yang dibentuk" :options="ojk.committees" :disabled="!isSuper" /></div>
+      <div v-if="govGaps.length" class="alert-box bad"><Icon name="alert" /><span>Modal inti mencapai ambang penerapan penuh, tetapi: {{ govGaps.join('; ') }}.</span></div>
       <div><div class="hint" style="margin-bottom:6px">Jenis risiko yang dikelola</div><div class="row" style="gap:6px;flex-wrap:wrap"><span v-for="t in ojk.types" :key="t.key" class="pill" :class="t.mandatory ? 'ok' : 'warn'"><span class="mono">{{ t.code }}</span> {{ t.label }}{{ t.mandatory ? '' : ' · bertahap' }}</span></div></div>
       <Field v-model="form.settings.risk_strategy" type="textarea" label="Strategi risiko (selaras dengan Rencana Bisnis Bank)" :rows="3" maxlength="4000" :disabled="!isSuper" :error="form.errors['settings.risk_strategy']" />
       <div class="form-grid cols-2"><Field v-model="form.settings.risk_capacity" type="number" min="0" step="1000000" label="Kapasitas risiko (Rp)" :disabled="!isSuper" hint="Batas maksimum risiko yang dapat ditanggung bank" :error="form.errors['settings.risk_capacity']" /><Field v-model="form.settings.risk_limit_total" type="number" min="0" step="1000000" label="Limit risiko total eksposur residual (Rp)" :disabled="!isSuper" hint="Dipakai di Evaluasi Risiko dan Executive Dashboard" :error="form.errors['settings.risk_limit_total']" /></div>

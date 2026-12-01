@@ -77,7 +77,7 @@ class RiskProfileController extends Controller
             ->with('items')->orderByDesc('year')->orderByDesc('semester')->first();
         $editable = $request->user()->can('update', $profile) && $profile->status === 'draft';
         return Inertia::render('Profiles/Show', [
-            'profile' => $profile->only('id', 'year', 'semester', 'bank_type', 'status', 'composite_rating', 'composite_final', 'composite_reason', 'assessor', 'assessed_at', 'conclusion', 'finalized_at') + ['label' => $profile->label(), 'creator' => $profile->creator?->name],
+            'profile' => $profile->only('id', 'year', 'semester', 'bank_type', 'status', 'composite_rating', 'composite_final', 'composite_reason', 'assessor', 'assessed_at', 'conclusion', 'finalized_at', 'board_reviewed_at', 'board_review_note', 'reported_at', 'report_ref') + ['label' => $profile->label(), 'creator' => $profile->creator?->name],
             'items' => $profile->items->map(fn ($it) => $it->only('id', 'risk_type', 'mandatory', 'weight', 'inherent_rating', 'kpmr_rating', 'level', 'inherent_analysis', 'kpmr_analysis', 'register') + [
                 'meta' => collect($all[$it->risk_type] ?? [])->only('code', 'label', 'desc', 'inherent')->all(),
                 'previous' => $previous?->items->firstWhere('risk_type', $it->risk_type)?->level,
@@ -87,7 +87,7 @@ class RiskProfileController extends Controller
             'ratings' => $this->ratings(),
             'pillars' => config('manrisk.ojk.pillars'),
             'regulation' => config('manrisk.ojk.regulations')[$profile->bank_type] ?? config('manrisk.ojk.regulations.bpr'),
-            'can' => ['edit' => $editable, 'delete' => $request->user()->can('delete', $profile) && $profile->status === 'draft'],
+            'can' => ['edit' => $editable, 'govern' => $request->user()->can('update', $profile) && $profile->status === 'final', 'delete' => $request->user()->can('delete', $profile) && $profile->status === 'draft'],
         ]);
     }
 
@@ -159,6 +159,24 @@ class RiskProfileController extends Controller
         AuditLog::record('finalized', $profile, ['composite' => [null, $profile->composite_final]], 'risk_profile');
         $label = config('manrisk.ojk.level_ratings')[$profile->composite_final] ?? '—';
         return $this->ok("{$profile->label()} difinalkan: peringkat komposit {$profile->composite_final} ({$label}).");
+    }
+
+    /**
+     * Tindak lanjut profil risiko final: pembahasan oleh Direksi dan Dewan Komisaris (pilar pengawasan aktif) dan
+     * penyampaian laporan profil risiko kepada OJK. Hanya untuk profil final; penilaiannya sendiri tetap terkunci.
+     */
+    public function governance(Request $request, RiskProfile $profile)
+    {
+        $this->authorize('update', $profile);
+        abort_if($profile->status !== 'final', 422, 'Finalkan profil risiko sebelum mencatat pembahasan dan penyampaian ke OJK.');
+        $data = $request->validate([
+            'board_reviewed_at' => ['nullable', 'date', 'before_or_equal:today'],
+            'board_review_note' => ['nullable', 'string', 'max:4000'],
+            'reported_at' => ['nullable', 'date', 'before_or_equal:today'],
+            'report_ref' => ['nullable', 'string', 'max:120', 'required_with:reported_at'],
+        ], ['report_ref.required_with' => 'Isi nomor surat / referensi penyampaian laporan kepada OJK.']);
+        $profile->forceFill($data)->save(); // perubahan tercatat otomatis di audit trail (Auditable)
+        return $this->ok('Tindak lanjut profil risiko disimpan.');
     }
 
     public function destroy(RiskProfile $profile)

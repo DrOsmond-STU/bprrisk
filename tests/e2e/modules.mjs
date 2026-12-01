@@ -25,7 +25,7 @@ const step = async (name, fn) => { try { await fn(); log(name); } catch (e) { er
 await go('/login'); await page.fill('#email', 'admin@manrisk.id'); await page.fill('#pass', PASS); await page.click('button[type=submit]'); await page.waitForURL(/dashboard|password/);
 
 // ---- Organisasi
-await step('unit: tambah', async () => { await go('/organization/units'); await page.click('button:has-text("Tambah unit")'); await fill('Nama unit', 'Unit Uji E2E'); await fill('Kode', RUN_ID + 'U'); await pick('Jenis', 'Biro'); await save(); await toast(/ditambahkan/); });
+await step('unit: tambah', async () => { await go('/organization/units'); await page.click('button:has-text("Tambah unit")'); await fill('Nama unit', 'Unit Uji E2E'); await fill('Kode', RUN_ID + 'U'); await pick('Jenis', 'Divisi / Bagian'); await save(); await toast(/ditambahkan/); });
 await step('unit: ubah', async () => { await row('Unit Uji E2E').locator('button:has-text("Ubah")').first().click(); await fill('Nama unit', 'Unit Uji E2E 2'); await save(); await toast(/diperbarui/); });
 await step('unit: hapus', async () => { await row('Unit Uji E2E 2').locator('.btn.danger').first().click(); await toast(/dihapus/); });
 await step('sasaran: tambah/ubah/hapus', async () => { await go('/organization/objectives'); await page.click('.page-h button:has-text("Tambah")'); await fill('Kode', RUN_ID + 'S'); await fill('Sasaran strategis', 'Sasaran uji E2E'); await save(); await toast(/ditambahkan/);
@@ -42,7 +42,7 @@ await step('ruang lingkup/faktor/konsultasi: CRUD', async () => { await go('/con
   await page.locator('.card:has-text("Lingkup E2E")').locator('.btn.danger').first().click(); await toast(/dihapus/); });
 
 // ---- Kriteria & kategori
-await step('kategori: tambah/ubah/hapus', async () => { await go('/criteria'); await page.click('.tabs button:has-text("Taksonomi")'); await page.click('.page-h button:has-text("Kategori")'); await fill('Nama kategori', 'Kategori E2E'); await fill('Risk appetite (skor)', 5); await fill('Risk tolerance (skor)', 8); await save(); await toast(/ditambahkan/);
+await step('kategori: tambah/ubah/hapus', async () => { await go('/criteria'); await page.click('.tabs button:has-text("Taksonomi")'); await page.click('.page-h button:has-text("Kategori")'); await fill('Nama', 'Kategori E2E'); await fill('Risk appetite (skor)', 5); await fill('Risk tolerance (skor)', 8); await save(); await toast(/ditambahkan/);
   await row('Kategori E2E').locator('button:has-text("Ubah")').click(); await fill('Risk tolerance (skor)', 10); await save(); await toast(/diperbarui/); await row('Kategori E2E').locator('.btn.danger').click(); await toast(/dihapus/); });
 await step('kriteria: versi baru & aktifkan versi lama', async () => { await page.click('.tabs button:has-text("Kriteria")'); await page.click('button:has-text("Versi kriteria baru")'); await page.locator('.modal .modal-f .btn.c-green').click(); await toast(/versi \d+/);
   await page.locator('.row:has-text("Versi 1") button:has-text("Aktifkan")').click(); await toast(/diaktifkan/); });
@@ -60,8 +60,8 @@ await step('action plan: tambah/ubah/progres/batal/hapus', async () => { await g
   await row('AP E2E').locator('button:has-text("Batalkan")').click(); await toast(/dibatalkan/); await row('AP E2E').locator('.btn.danger').click(); await toast(/dihapus/); });
 
 // ---- KRI
-await step('KRI: tambah/ubah/nilai/hapus', async () => { await go('/kris'); await page.click('button:has-text("KRI baru")'); await fill('Nama indikator', 'KRI E2E'); await fill('Ambang waspada', 5); await fill('Ambang kritis', 9); await save(); await toast(/ditambahkan/);
-  const k = page.locator('.kri', { hasText: 'KRI E2E' }); await k.locator('button:has-text("Ubah")').click(); await fill('Satuan', 'kali'); await save(); await toast(/diperbarui/);
+await step('KRI: tambah/ubah/nilai/hapus', async () => { await go('/kris'); await page.click('button:has-text("KRI baru")'); await fill('Nama indikator', `KRI E2E ${RUN_ID}`); await fill('Ambang waspada', 5); await fill('Ambang kritis', 9); await save(); await toast(/ditambahkan/);
+  const k = page.locator('.kri', { hasText: `KRI E2E ${RUN_ID}` }); for (let pg = 1; pg <= 5 && !(await k.count()); pg++) await go('/kris?page=' + pg); await k.locator('button:has-text("Ubah")').click(); await fill('Satuan', 'kali'); await save(); await toast(/diperbarui/);
   await k.locator('button:has-text("Input nilai")').click(); await page.locator('.modal input[type=number]').fill('3'); await page.locator('.modal .modal-f .btn.c-green').click(); await toast(/Nilai KRI/);
   await k.locator('.btn.danger').click(); await toast(/dihapus/); });
 
@@ -110,7 +110,7 @@ await step('AI: kandidat risiko mengisi wizard', async () => { await go('/risks/
   const nm = await page.locator('.field:has(> label:text-is("Nama risiko")) input').inputValue(); if (!nm) throw new Error('nama tidak terisi'); });
 
 // ---- Pengguna
-await step('pengguna: tambah/ubah/reset/nonaktif/hapus', async () => { await go('/admin/users'); await page.click('button:has-text("Tambah pengguna")'); await fill('Nama lengkap', 'Pengguna Modul E2E'); await fill('Email (untuk masuk)', 'modul.e2e@manrisk.id'); await pick('Peran', 'Auditor'); await save();
+await step('pengguna: tambah/ubah/reset/nonaktif/hapus', async () => { await go('/admin/users'); await page.click('button:has-text("Tambah pengguna")'); await fill('Nama lengkap', 'Pengguna Modul E2E'); await fill('Email (untuk masuk)', 'modul.e2e@manrisk.id'); await pick('Peran', 'Auditor (SKAI)'); await save();
   await page.locator('.modal:has-text("Kata sandi sementara") code').waitFor(); await page.click('button:has-text("Sudah saya catat")');
   await page.fill('.filters input', 'modul.e2e'); await page.waitForTimeout(800); await row('modul.e2e@manrisk.id').locator('button:has-text("Ubah")').click(); await fill('Jabatan', 'Penguji'); await save(); await toast(/diperbarui/);
   await row('modul.e2e@manrisk.id').locator('button:has-text("Reset sandi")').click(); await page.locator('.modal:has-text("Kata sandi sementara") code').waitFor(); await page.click('button:has-text("Sudah saya catat")');

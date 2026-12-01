@@ -95,6 +95,7 @@ class DemoSeeder extends Seeder
         $this->seedProfiles();
         $this->seedFramework();
         $this->seedExtras();
+        $this->seedHistory();
         app(\App\Services\AlertService::class)->dailySweep($this->org->id);
         auth()->logout();
     }
@@ -139,7 +140,13 @@ class DemoSeeder extends Seeder
         if ($active && $active->scheme !== 'ojk') {
             $active->forceFill(['scheme' => 'ojk', 'matrix' => Scoring::defaultMatrix('ojk')])->save();
         }
-        $active?->forceFill(['thresholds' => ['escalate' => 15, 'critical' => 20]])->save();
+        // Riwayat kriteria: versi 1 (awal tahun) diarsipkan, versi 2 (Juli, ambang eskalasi diturunkan ke 15) aktif
+        if ($active && $active->version === 1) {
+            $active->forceFill(['thresholds' => ['escalate' => 16, 'critical' => 20], 'effective_from' => now()->startOfYear(), 'active' => false])->save();
+            $v2 = $active->replicate();
+            $v2->forceFill(['version' => 2, 'effective_from' => now()->year . '-07-01', 'thresholds' => ['escalate' => 15, 'critical' => 20], 'active' => true,
+                'created_by' => User::withoutGlobalScopes()->where('organization_id', $this->org->id)->where('role', 'risk_manager')->value('id')])->save();
+        }
     }
 
     private function seedUnits(): void
@@ -208,7 +215,10 @@ class DemoSeeder extends Seeder
         }
         foreach ($this->d['pab'] as $key => [$name, $type, $value, $unit, $organ, $date, $period, $bg, $assume, $impact, $conclusion]) {
             $this->scopes[$key] = Scope::create(['name' => $name, 'kind' => 'pab', 'pab_type' => $type, 'transaction_value' => $value * 1e6, 'unit_id' => $this->units[$unit], 'decision_organ' => $organ,
-                'decision_date' => $date, 'period' => $period, 'objective' => $bg, 'boundaries' => $assume, 'area' => $impact, 'conclusion' => $conclusion, 'created_by' => $this->user('risk_manager')?->id])->id;
+                'decision_date' => $date, 'period' => $period, 'objective' => $bg, 'boundaries' => $assume, 'area' => $impact, 'conclusion' => $conclusion, 'created_by' => $this->user('risk_manager')?->id,
+                // produk yang sudah disetujui Direksi dilaporkan kepada OJK sebelum diluncurkan
+                'ojk_reported_at' => $date ? Carbon::parse($date)->addDays(14)->toDateString() : null,
+                'ojk_report_ref' => $date ? 'S-' . (40 + count($this->scopes)) . '/BPR-DIR/' . Carbon::parse($date)->addDays(14)->format('m/Y') : null])->id;
         }
         ContextFactor::create(['scope_id' => $this->scopes['tabungan_digital'], 'kind' => 'external', 'factor' => 'Perilaku nasabah', 'condition' => 'Nasabah muda terbiasa membuka rekening daring tanpa datang ke kantor.', 'nature' => 'opportunity']);
         Consultation::create(['scope_id' => $this->scopes['tabungan_digital'], 'title' => 'Rapat Direksi persetujuan tabungan digital', 'held_on' => '2026-04-08', 'participants' => 'Direksi, SKMR, Kepatuhan, Divisi Dana', 'decisions' => 'Disetujui dengan syarat device binding dan limit transaksi.', 'status' => 'done']);
@@ -274,9 +284,19 @@ class DemoSeeder extends Seeder
             $risk->saveQuietly();
             $this->risks[$code] = $risk;
             $risk->controls()->sync(array_map(fn ($c) => $this->controls[$c]->id, $ctrls));
-            RiskVersion::create(['risk_id' => $risk->id, 'version' => 1, 'inherent_l' => $risk->inherent_l, 'inherent_i' => $risk->inherent_i, 'residual_l' => $risk->residual_l, 'residual_i' => $risk->residual_i, 'target_l' => $risk->target_l, 'target_i' => $risk->target_i,
-                'snapshot' => $risk->only('name', 'cause', 'event', 'impact', 'treatment', 'inherent_score', 'residual_score', 'residual_level', 'evaluation'), 'note' => 'Versi awal (identifikasi)', 'created_by' => $owner->id,
+            $reassessed = $trend !== 'flat' && in_array($status, ['treating', 'monitoring'], true);
+            $first = $reassessed ? [$trend === 'up' ? max(1, $res[0] - 1) : min(5, $res[0] + 1), $res[1]] : $res;
+            RiskVersion::create(['risk_id' => $risk->id, 'version' => 1, 'inherent_l' => $risk->inherent_l, 'inherent_i' => $risk->inherent_i, 'residual_l' => $first[0], 'residual_i' => $first[1], 'target_l' => $risk->target_l, 'target_i' => $risk->target_i,
+                'snapshot' => $risk->only('name', 'cause', 'event', 'impact', 'treatment', 'inherent_score') + ['residual_score' => $first[0] * $first[1]], 'note' => 'Versi awal (identifikasi)', 'created_by' => $owner->id,
                 'approved_at' => $risk->approved_at, 'approved_by' => $risk->approved_at ? $manager?->id : null]);
+            if ($reassessed) {
+                $at = now()->subDays($this->between(20, 60));
+                $this->mk(RiskVersion::class, ['risk_id' => $risk->id, 'version' => 2, 'inherent_l' => $risk->inherent_l, 'inherent_i' => $risk->inherent_i, 'residual_l' => $risk->residual_l, 'residual_i' => $risk->residual_i, 'target_l' => $risk->target_l, 'target_i' => $risk->target_i,
+                    'snapshot' => $risk->only('name', 'cause', 'event', 'impact', 'treatment', 'inherent_score', 'residual_score', 'residual_level', 'evaluation'),
+                    'note' => $trend === 'up' ? 'Penilaian ulang: kemungkinan naik setelah review triwulan dan pergerakan KRI.' : 'Penilaian ulang: kontrol baru efektif, kemungkinan turun.',
+                    'created_by' => $owner->id, 'approved_at' => $at, 'approved_by' => $manager?->id, 'created_at' => $at]);
+                $risk->forceFill(['version' => 2])->saveQuietly();
+            }
             // Snapshot bulanan sejak risiko diidentifikasi: bergerak dari skor sebelumnya menuju skor residual saat ini
             $start = $risk->previous_score;
             $startExp = $risk->residual_exposure * ($start / max(1, $risk->residual_score));
@@ -321,6 +341,9 @@ class DemoSeeder extends Seeder
                     'completed_at' => $prog >= 100 ? min($due->copy()->subDays($this->between(0, 15)), now()) : null,
                     'verified_at' => $prog >= 100 ? now()->subDays($this->between(1, 20)) : null, 'verified_by' => $prog >= 100 ? $risk->owner_id : null, 'created_by' => $risk->owner_id,
                 ]);
+                if ($prog >= 100) {
+                    $this->evidence($plan, "Bukti penyelesaian {$plan->code}: {$title}");
+                }
                 $from = 0;
                 foreach ($prog >= 100 ? [50, 100] : ($prog > 0 ? [$prog] : []) as $to) {
                     $this->mk(ActionProgress::class, ['action_plan_id' => $plan->id, 'user_id' => $risk->owner_id, 'from_pct' => $from, 'to_pct' => $to,
@@ -404,6 +427,18 @@ class DemoSeeder extends Seeder
                 'path' => "$dir/$name", 'original_name' => preg_replace('/[^\w .()\-]/u', '_', $title) . '.pdf', 'mime' => 'application/pdf', 'size' => strlen($pdf), 'hash' => hash('sha256', $pdf), 'uploaded_by' => auth()->id(),
                 'expires_at' => $exp, 'status' => $status, 'created_at' => "$date 10:00:00"]);
         }
+    }
+
+    /** Dokumen bukti pelaksanaan (PDF kecil) yang dilekatkan ke objek. */
+    private function evidence($subject, string $title, string $type = 'evidence'): void
+    {
+        $dir = 'documents/' . $this->org->id . '/demo';
+        $name = 'evidence-' . $subject->getMorphClass() . '-' . $subject->getKey() . '-' . $this->between(100, 999) . '.pdf';
+        $pdf = $this->pdf($title, 'Bukti demo BPR RISK MANAJEMEN SISTEM');
+        Storage::disk('local')->put("$dir/$name", $pdf);
+        $this->mk(Document::class, ['subject_type' => $subject->getMorphClass(), 'subject_id' => $subject->getKey(), 'type' => $type, 'title' => $title, 'version' => 1, 'path' => "$dir/$name",
+            'original_name' => preg_replace('/[^\w .()\-]/u', '_', mb_substr($title, 0, 80)) . '.pdf', 'mime' => 'application/pdf', 'size' => strlen($pdf), 'hash' => hash('sha256', $pdf),
+            'uploaded_by' => auth()->id(), 'status' => 'approved', 'created_at' => now()->subDays($this->between(2, 40))]);
     }
 
     private function pdf(string $title, string $body): string
@@ -491,7 +526,10 @@ class DemoSeeder extends Seeder
             $p->load('items');
             $p->recompute();
             if ($status === 'final') {
-                $p->forceFill(['status' => 'final', 'finalized_at' => $position->copy()->addDays(20), 'composite_final' => $compositeFinal ?: $p->composite_rating])->save();
+                $p->forceFill(['status' => 'final', 'finalized_at' => $position->copy()->addDays(20), 'composite_final' => $compositeFinal ?: $p->composite_rating,
+                    // dibahas Direksi & Dewan Komisaris (Komite Pemantau Risiko), lalu disampaikan kepada OJK
+                    'board_reviewed_at' => $position->copy()->addDays(24), 'board_review_note' => 'Direksi dan Dewan Komisaris menyetujui profil risiko dan meminta rencana tindak atas jenis risiko dengan tingkat Moderate ke atas dipantau bulanan.',
+                    'reported_at' => $position->copy()->addDays(28), 'report_ref' => 'S-' . (100 + $sort + $year % 100 * 2 + $sem) . '/BPR-SKMR/' . $position->copy()->addMonth()->format('m/Y')])->save();
             }
         }
     }
@@ -501,6 +539,60 @@ class DemoSeeder extends Seeder
         foreach ($this->d['framework'] as $clause => [$status, $score]) {
             FrameworkItem::where('clause', $clause)->update(['status' => $status, 'score' => $score,
                 'note' => $status === 'partial' ? 'Perlu penguatan pada semester berikutnya; lihat rencana tindak profil risiko.' : 'Terpenuhi; dipantau melalui Komite Manajemen Risiko.']);
+        }
+    }
+
+    /** Riwayat laporan, pemakaian AI, log autentikasi, dan persetujuan selain risiko baru. */
+    private function seedHistory(): void
+    {
+        $by = fn ($role) => $this->user($role);
+        $jobs = [['executive', 'pdf', 'management', 3], ['register', 'xlsx', 'risk_manager', 6], ['quarterly', 'pdf', 'risk_manager', 9], ['kri', 'xlsx', 'risk_manager', 12],
+            ['profile', 'pdf', 'board', 15], ['action_plans', 'xlsx', 'risk_officer', 18], ['incidents', 'pdf', 'auditor', 22], ['controls', 'pdf', 'auditor', 25], ['top', 'pdf', 'management', 31]];
+        foreach ($jobs as [$type, $format, $role, $days]) {
+            $at = now()->subDays($days)->setTime($this->between(8, 16), $this->between(0, 59));
+            $this->mk(\App\Models\ReportJob::class, ['user_id' => $by($role)?->id, 'type' => $type, 'format' => $format, 'params' => $type === 'quarterly' ? ['year' => now()->year, 'quarter' => now()->subMonths(2)->quarter] : null,
+                'status' => 'done', 'finished_at' => $at->copy()->addSeconds(4), 'created_at' => $at]);
+        }
+        $features = ['assist:risk', 'assist:dashboard', 'assist:kris', 'assist:risk_profile', 'assist:action_plans', 'explain_score', 'treatment', 'analytics', 'summary', 'assist:context'];
+        foreach (['risk_manager', 'risk_officer', 'risk_owner', 'management', 'board', 'risk_admin'] as $i => $role) {
+            for ($n = 0; $n < 4; $n++) {
+                \App\Models\AiInteraction::create(['organization_id' => $this->org->id, 'user_id' => $by($role)?->id, 'feature' => $features[($i + $n * 3) % count($features)], 'prompt_hash' => hash('sha256', "demo-$role-$n"),
+                    'tokens_in' => $this->between(900, 3200), 'tokens_out' => $this->between(200, 900), 'model' => 'mode-lokal', 'ok' => true, 'created_at' => now()->subDays($this->between(0, 20))->setTime($this->between(8, 17), $this->between(0, 59))]);
+            }
+        }
+        $agents = ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) Safari/605.1', 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile'];
+        foreach (User::all() as $u) {
+            for ($d = $this->between(1, 3); $d > 0; $d--) {
+                $at = now()->subDays($this->between(0, 14))->setTime($this->between(7, 9), $this->between(0, 59));
+                \App\Models\AuthLog::create(['organization_id' => $this->org->id, 'user_id' => $u->id, 'email' => $u->email, 'event' => 'login_success', 'ip' => '10.20.' . $this->between(1, 4) . '.' . $this->between(10, 250), 'user_agent' => $agents[$u->id % 3], 'created_at' => $at]);
+                \App\Models\AuthLog::create(['organization_id' => $this->org->id, 'user_id' => $u->id, 'email' => $u->email, 'event' => 'logout', 'ip' => '10.20.1.' . $this->between(10, 250), 'user_agent' => $agents[$u->id % 3], 'created_at' => $at->copy()->addHours($this->between(2, 8))]);
+            }
+            $u->forceFill(['last_login_at' => now()->subDays($this->between(0, 5)), 'last_login_ip' => '10.20.1.' . $this->between(10, 250)])->saveQuietly();
+        }
+        foreach ([['login_failed', 'fajar.ramadhan@bpr-demo.id', 'Sandi salah'], ['login_failed', 'tidak.dikenal@contoh.id', 'Akun tidak ditemukan'], ['password_changed', 'nita.kurniasih@bpr-demo.id', null], ['user_created', 'intan.permatasari@bpr-demo.id', 'by=admin@manrisk.id']] as [$event, $email, $detail]) {
+            \App\Models\AuthLog::create(['organization_id' => $this->org->id, 'user_id' => User::where('email', $email)->value('id'), 'email' => $email, 'event' => $event, 'ip' => '10.20.2.' . $this->between(10, 250), 'user_agent' => $agents[0], 'detail' => $detail, 'created_at' => now()->subDays($this->between(1, 10))]);
+        }
+        // persetujuan penutupan & penerimaan risiko (risiko yang sudah ditutup) serta perubahan kriteria
+        $year = (int) now()->year;
+        $n = Approval::count();
+        foreach ($this->risks as $risk) {
+            if ($risk->status !== 'closed') {
+                continue;
+            }
+            foreach (array_unique(['closure', $risk->treatment === 'retain' ? 'retain' : 'closure']) as $type) {
+                $decided = $risk->closed_at->copy();
+                $approval = $this->mk(Approval::class, ['code' => "WF-{$year}-" . str_pad((string) ++$n, 3, '0', STR_PAD_LEFT), 'type' => $type, 'subject_type' => 'risk', 'subject_id' => $risk->id, 'requester_id' => $risk->owner_id,
+                    'current_step' => 2, 'total_steps' => 2, 'status' => 'approved', 'note' => $type === 'retain' ? 'Risiko residual dalam selera risiko; diusulkan diterima.' : $risk->closed_reason, 'decided_at' => $decided, 'created_at' => $decided->copy()->subDays(3)]);
+                ApprovalStep::create(['approval_id' => $approval->id, 'step_no' => 1, 'role' => 'risk_manager', 'approver_id' => $by('risk_manager')?->id, 'action' => 'approve', 'note' => 'Bukti kontrol efektif lengkap.', 'acted_at' => $decided->copy()->subDay()]);
+                ApprovalStep::create(['approval_id' => $approval->id, 'step_no' => 2, 'role' => 'management', 'approver_id' => $by('management')?->id, 'action' => 'approve', 'note' => 'Disetujui Direksi.', 'acted_at' => $decided]);
+            }
+        }
+        $v2 = CriteriaVersion::where('version', 2)->first();
+        if ($v2) {
+            $decided = Carbon::parse($v2->effective_from)->subDays(3);
+            $approval = $this->mk(Approval::class, ['code' => "WF-{$year}-" . str_pad((string) ++$n, 3, '0', STR_PAD_LEFT), 'type' => 'criteria', 'subject_type' => 'criteria_version', 'subject_id' => $v2->id, 'requester_id' => $by('risk_manager')?->id,
+                'current_step' => 1, 'total_steps' => 1, 'status' => 'approved', 'note' => 'Ambang eskalasi diturunkan dari 16 ke 15 sesuai keputusan Komite Manajemen Risiko.', 'decided_at' => $decided, 'created_at' => $decided->copy()->subDays(2)]);
+            ApprovalStep::create(['approval_id' => $approval->id, 'step_no' => 1, 'role' => 'management', 'approver_id' => $by('management')?->id, 'action' => 'approve', 'note' => 'Disetujui Direksi.', 'acted_at' => $decided]);
         }
     }
 

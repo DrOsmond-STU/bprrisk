@@ -26,6 +26,8 @@ const filled = computed(() => props.items.filter((it) => liveLevel(it)).length);
 const reg = (it) => (props.can.edit && props.live ? props.live[it.risk_type] : it.register) || null;
 const save = () => form.put(`/risk-profiles/${p.value.id}/items`, { preserveScroll: true });
 const finalize = () => { if (confirm('Finalkan profil risiko? Penilaian tidak dapat diubah lagi.')) form.put(`/risk-profiles/${p.value.id}/items`, { preserveScroll: true, onSuccess: () => router.post(`/risk-profiles/${p.value.id}/finalize`, {}, { preserveScroll: true }) }); };
+const gov = useForm({ board_reviewed_at: props.profile.board_reviewed_at ? String(props.profile.board_reviewed_at).slice(0, 10) : '', board_review_note: props.profile.board_review_note || '', reported_at: props.profile.reported_at ? String(props.profile.reported_at).slice(0, 10) : '', report_ref: props.profile.report_ref || '' });
+const saveGov = () => gov.put(`/risk-profiles/${p.value.id}/governance`, { preserveScroll: true });
 const opts = (scale) => Object.fromEntries(Object.entries(props.ratings[scale]).map(([k, v]) => [k, `${k} · ${v}`]));
 </script>
 <template>
@@ -81,5 +83,14 @@ const opts = (scale) => Object.fromEntries(Object.entries(props.ratings[scale]).
     </div>
   </div>
   <div class="card"><div class="card-h"><h3>Kesimpulan dan rencana tindak</h3></div><div class="card-b"><Field v-if="can.edit" v-model="form.conclusion" type="textarea" label="Kesimpulan profil risiko dan langkah perbaikan" :rows="4" /><p v-else class="fg2 wrap" style="white-space:pre-line">{{ p.conclusion || '—' }}</p></div></div>
+  <div v-if="p.status === 'final'" class="card"><div class="card-h"><h3>Tindak lanjut: pembahasan dan penyampaian ke OJK</h3><span class="sub">pengawasan aktif Direksi & Dewan Komisaris · pelaporan profil risiko</span></div><div class="card-b">
+    <div class="form-grid">
+      <Field v-model="gov.board_reviewed_at" type="date" label="Tanggal dibahas Direksi & Dewan Komisaris" :disabled="!can.govern" :error="gov.errors.board_reviewed_at" />
+      <Field v-model="gov.reported_at" type="date" label="Tanggal disampaikan ke OJK" :disabled="!can.govern" :error="gov.errors.reported_at" />
+      <Field v-model="gov.board_review_note" type="textarea" label="Hasil pembahasan / arahan Direksi & Dewan Komisaris" :rows="3" :disabled="!can.govern" :error="gov.errors.board_review_note" span />
+      <Field v-model="gov.report_ref" label="Nomor surat / referensi penyampaian" :disabled="!can.govern" :error="gov.errors.report_ref" span />
+    </div>
+    <div class="row between" style="margin-top:10px"><span class="hint">Batas waktu dan tata cara penyampaian mengikuti ketentuan OJK yang berlaku.</span><button v-if="can.govern" type="button" class="btn c-green" :disabled="gov.processing" @click="saveGov">Simpan tindak lanjut</button></div>
+  </div></div>
   <div v-if="form.errors && Object.keys(form.errors).length" class="alert-box bad"><Icon name="alert" /><span>{{ Object.values(form.errors)[0] }}</span></div>
 </template>

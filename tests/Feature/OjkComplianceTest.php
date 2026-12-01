@@ -219,4 +219,39 @@ class OjkComplianceTest extends \Tests\TestCase
         $this->assertNull($scope->fresh()->pab_type);
         $this->as('risk_manager')->get("/context/scopes/{$scope->id}/pab-pdf")->assertNotFound();
     }
+
+    public function test_risk_profile_board_review_and_ojk_reporting(): void
+    {
+        $this->as('risk_manager')->post('/risk-profiles', ['year' => 2026, 'semester' => 1])->assertRedirect();
+        $p = \App\Models\RiskProfile::withoutGlobalScopes()->latest('id')->first();
+        $payload = ['board_reviewed_at' => '2026-07-24', 'board_review_note' => 'Disetujui; NPL dipantau bulanan.', 'reported_at' => '2026-07-28', 'report_ref' => 'S-112/BPR-SKMR/07/2026'];
+        $this->as('risk_manager')->put("/risk-profiles/{$p->id}/governance", $payload)->assertStatus(422); // draf belum boleh dilaporkan
+        $rows = $p->items()->get()->map(fn ($it) => ['id' => $it->id, 'inherent_rating' => 2, 'kpmr_rating' => 2])->all();
+        $this->as('risk_manager')->put("/risk-profiles/{$p->id}/items", ['items' => $rows]);
+        $this->as('risk_manager')->post("/risk-profiles/{$p->id}/finalize")->assertSessionHas('success');
+        $this->as('board')->put("/risk-profiles/{$p->id}/governance", $payload)->assertForbidden();
+        $this->as('risk_manager')->put("/risk-profiles/{$p->id}/governance", ['reported_at' => '2026-07-28'])->assertSessionHasErrors('report_ref');
+        $this->as('risk_manager')->put("/risk-profiles/{$p->id}/governance", ['reported_at' => now()->addDay()->toDateString(), 'report_ref' => 'X'])->assertSessionHasErrors('reported_at');
+        $this->as('risk_manager')->put("/risk-profiles/{$p->id}/governance", $payload)->assertSessionHas('success');
+        $p->refresh();
+        $this->assertSame('2026-07-28', $p->reported_at->toDateString());
+        $this->assertSame('S-112/BPR-SKMR/07/2026', $p->report_ref);
+        $this->assertSame('final', $p->status);
+        $this->assertTrue(\App\Models\AuditLog::withoutGlobalScopes()->where('subject_type', 'risk_profile')->where('subject_id', $p->id)->where('action', 'updated')->exists());
+        $this->as('board')->get("/risk-profiles/{$p->id}")->assertInertia(fn ($x) => $x->where('profile.report_ref', 'S-112/BPR-SKMR/07/2026')->where('can.govern', false));
+        $this->as('board')->get("/risk-profiles/{$p->id}/pdf")->assertOk();
+    }
+
+    public function test_new_product_ojk_reporting_fields(): void
+    {
+        $this->as('risk_manager')->post('/context/scopes', ['name' => 'Kredit klaster', 'kind' => 'pab', 'pab_type' => 'lending', 'decision_organ' => 'direksi', 'decision_date' => '2026-02-25',
+            'ojk_reported_at' => '2026-03-10', 'ojk_report_ref' => 'S-41/BPR-DIR/03/2026'])->assertSessionHas('success');
+        $scope = \App\Models\Scope::withoutGlobalScopes()->latest('id')->first();
+        $this->assertSame('2026-03-10', $scope->ojk_reported_at->toDateString());
+        $this->as('risk_manager')->post('/context/scopes', ['name' => 'Masa depan', 'kind' => 'pab', 'pab_type' => 'digital', 'ojk_reported_at' => now()->addWeek()->toDateString()])->assertSessionHasErrors('ojk_reported_at');
+        $this->as('board')->get("/context/scopes/{$scope->id}/pab-pdf")->assertOk();
+        // ruang lingkup biasa tidak menyimpan pelaporan PAB
+        $this->as('risk_manager')->put("/context/scopes/{$scope->id}", ['name' => 'Biasa', 'ojk_reported_at' => '2026-03-10'])->assertSessionHas('success');
+        $this->assertNull($scope->fresh()->ojk_reported_at);
+    }
 }

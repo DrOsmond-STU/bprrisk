@@ -61,11 +61,13 @@ class ContextController extends Controller
             'transaction_value' => ['nullable', 'numeric', 'min:0', 'max:9999999999999999'],
             'decision_organ' => ['nullable', Rule::in(array_keys($this->organs()))],
             'decision_date' => ['nullable', 'date'],
+            'ojk_reported_at' => ['nullable', 'date', 'before_or_equal:today'],
+            'ojk_report_ref' => ['nullable', 'string', 'max:120'],
             'conclusion' => ['nullable', 'string', 'max:4000'],
         ], ['pab_type.required_if' => 'Jenis produk/aktivitas wajib dipilih untuk kajian Produk dan Aktivitas Baru.']);
         $data['kind'] = $data['kind'] ?? 'regular';
         if ($data['kind'] !== 'pab') {
-            $data = array_merge($data, ['pab_type' => null, 'transaction_value' => null, 'decision_organ' => null, 'decision_date' => null, 'conclusion' => null]);
+            $data = array_merge($data, ['pab_type' => null, 'transaction_value' => null, 'decision_organ' => null, 'decision_date' => null, 'ojk_reported_at' => null, 'ojk_report_ref' => null, 'conclusion' => null]);
         }
         return $data;
     }
