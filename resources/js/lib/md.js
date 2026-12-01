@@ -25,7 +25,7 @@ export const aiModule = (url) => {
     [/^\/risks\/create$/, 'risk_form'], [/^\/risks\/\d+\/edit$/, 'risk_form'], [/^\/risks\/(\d+)$/, 'risk', true], [/^\/risks$/, 'risks'], [/^\/reviews/, 'reviews'], [/^\/context/, 'context'], [/^\/criteria/, 'criteria'],
     [/^\/action-plans\/(\d+)$/, 'action_plan', true], [/^\/action-plans$/, 'action_plans'], [/^\/controls\/(\d+)$/, 'control', true], [/^\/controls$/, 'controls'], [/^\/improvements/, 'improvements'],
     [/^\/incidents\/losses$/, 'losses'], [/^\/incidents\/(\d+)$/, 'incident', true], [/^\/incidents$/, 'incidents'], [/^\/kris/, 'kris'], [/^\/alerts/, 'alerts'], [/^\/organization\/objectives/, 'objectives'],
-    [/^\/organization\/units/, 'units'], [/^\/framework/, 'framework'], [/^\/rmi\/(\d+)$/, 'rmi_assessment', true], [/^\/rmi$/, 'rmi'], [/^\/approvals/, 'approvals'], [/^\/reports/, 'reports'], [/^\/documents/, 'documents'],
+    [/^\/organization\/units/, 'units'], [/^\/framework/, 'framework'], [/^\/risk-profiles\/(\d+)$/, 'risk_profile', true], [/^\/risk-profiles$/, 'profiles'], [/^\/approvals/, 'approvals'], [/^\/reports/, 'reports'], [/^\/documents/, 'documents'],
     [/^\/admin\/audit/, 'audit'], [/^\/admin\/users/, 'users'], [/^\/settings\/organization/, 'settings'], [/^\/ai(\/|$)/, null],
   ];
   for (const [re, mod, withId] of table) if (re.test(p)) return mod ? { module: mod, id: withId ? id(re) : null } : null;

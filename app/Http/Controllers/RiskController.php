@@ -397,7 +397,7 @@ class RiskController extends Controller
             'owners' => $this->userOptions(['risk_owner', 'risk_manager', 'risk_officer', 'risk_admin', 'super_admin', 'management']),
             'objectives' => Objective::where('active', true)->orderBy('sort')->get(['id', 'code', 'name']),
             'processes' => Process::orderBy('name')->get(['id', 'name', 'unit_id']),
-            'scopes' => \App\Models\Scope::orderByRaw("kind = 'kks' desc")->orderBy('name')->get(['id', 'name', 'kind'])->map(fn ($s) => ['id' => $s->id, 'name' => ($s->kind === 'kks' ? 'KKS · ' : '') . $s->name]),
+            'scopes' => \App\Models\Scope::orderByRaw("kind = 'pab' desc")->orderBy('name')->get(['id', 'name', 'kind'])->map(fn ($s) => ['id' => $s->id, 'name' => ($s->kind === 'pab' ? 'PAB · ' : '') . $s->name]),
             'controls' => Control::where('active', true)->orderBy('code')->get(['id', 'code', 'name']),
             'criteria' => CriteriaVersion::current()?->only('likelihood', 'impact', 'dimensions', 'matrix', 'thresholds') ?? ['matrix' => Scoring::defaultMatrix(), 'dimensions' => [], 'likelihood' => [], 'impact' => []],
         ];

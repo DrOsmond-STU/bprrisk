@@ -46,7 +46,7 @@ class RiskRequest extends FormRequest
             'residual_dims.*' => ['nullable', 'integer', 'between:1,5'],
             'target_l' => ['required', 'integer', 'between:1,5'],
             'target_i' => ['required', 'integer', 'between:1,5'],
-            // Kuantifikasi risiko (eksposur dalam Rupiah) dan target residual per triwulan RKAP
+            // Kuantifikasi risiko (eksposur dalam Rupiah) dan target residual per triwulan (selaras Rencana Bisnis Bank)
             'inherent_exposure' => ['nullable', 'numeric', 'min:0', 'max:9999999999999999'],
             'residual_exposure' => ['nullable', 'numeric', 'min:0', 'max:9999999999999999'],
             'target_exposure' => ['nullable', 'numeric', 'min:0', 'max:9999999999999999'],

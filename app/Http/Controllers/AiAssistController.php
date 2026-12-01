@@ -39,7 +39,7 @@ class AiAssistController extends Controller
         if (!empty($data['action']) && !isset($actions[$data['action']])) {
             return response()->json(['message' => 'Aksi tidak dikenal untuk halaman ini.', 'errors' => ['action' => ['Aksi tidak dikenal.']]], 422);
         }
-        if (in_array($data['module'], ['risk', 'action_plan', 'control', 'incident', 'rmi_assessment'], true) && empty($data['id'])) {
+        if (in_array($data['module'], ['risk', 'action_plan', 'control', 'incident', 'risk_profile'], true) && empty($data['id'])) {
             return response()->json(['message' => 'Objek halaman tidak diketahui.', 'errors' => ['id' => ['Wajib diisi.']]], 422);
         }
         $svc = new AssistantService(new Datasets($request->user()), $ai);

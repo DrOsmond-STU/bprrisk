@@ -20,7 +20,7 @@ class ModulesCrudTest extends TestCase
         $u = OrgUnit::withoutGlobalScopes()->where('code', 'X1')->first();
         $this->assertSame(1, $u->level);
         $this->assertSame("/{$this->unitA->id}/{$u->id}/", $u->path);
-        $this->as('risk_admin')->put("/organization/units/{$this->unitA->id}", ['name' => 'Unit A', 'code' => 'A', 'type' => 'bureau', 'parent_id' => $u->id])->assertSessionHasErrors('parent_id');
+        $this->as('risk_admin')->put("/organization/units/{$this->unitA->id}", ['name' => 'Unit A', 'code' => 'A', 'type' => 'branch', 'parent_id' => $u->id])->assertSessionHasErrors('parent_id');
         $this->as('risk_admin')->delete("/organization/units/{$this->unitA->id}")->assertSessionHas('error'); // punya sub-unit
         $this->as('risk_admin')->delete("/organization/units/{$u->id}")->assertSessionHas('success');
         $this->as('risk_officer')->post('/organization/units', ['name' => 'N', 'code' => 'N', 'type' => 'unit'])->assertForbidden();
@@ -59,7 +59,7 @@ class ModulesCrudTest extends TestCase
     {
         $risk = $this->makeRisk(['residual_l' => 3, 'residual_i' => 3]); // 9
         $cat = $risk->category;
-        $this->assertSame('monitor', $risk->evaluation); // appetite 8 tol 12 (Strategis): 9 > 8
+        $this->assertSame('monitor', $risk->evaluation); // appetite 8 tol 12 (Risiko Kredit): 9 > 8
         $this->as('risk_manager')->put("/criteria/categories/{$cat->id}", ['name' => $cat->name, 'appetite' => 4, 'tolerance' => 6])->assertSessionHas('success');
         $this->assertSame('treat', $risk->fresh()->evaluation);
         $this->as('risk_manager')->put("/criteria/categories/{$cat->id}", ['name' => $cat->name, 'appetite' => 10, 'tolerance' => 6])->assertSessionHasErrors('tolerance');
@@ -76,7 +76,7 @@ class ModulesCrudTest extends TestCase
         $this->assertSame('high', $risk->fresh()->residual_level);
         $this->assertSame(2, \App\Models\CriteriaVersion::withoutGlobalScopes()->where('active', true)->value('version'));
         $this->as('risk_manager')->post("/criteria/{$v->id}/activate")->assertSessionHas('success');
-        $this->assertSame('medium', $risk->fresh()->residual_level);
+        $this->assertSame('low_medium', $risk->fresh()->residual_level); // skema OJK: 5–9 = Low to Moderate
         $this->as('risk_officer')->post('/criteria', $payload)->assertForbidden();
     }
 

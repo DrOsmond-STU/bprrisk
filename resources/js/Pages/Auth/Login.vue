@@ -11,19 +11,19 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
   <Head title="Masuk" />
   <div class="login">
     <section class="brandside">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><i v-for="(k, i) in ['l', 'm', 'h', 'm', 'h', 'vh', 'h', 'vh', 'vh']" :key="i" :style="`background:var(--lv-${k})`"></i></span><span><b>BPR RISK</b><small>MANAJEMEN SISTEM · ISO 31000:2018 · <span class="nw">PER-2/MBU/03/2023</span></small></span></div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i v-for="(k, i) in ['l', 'm', 'h', 'm', 'h', 'vh', 'h', 'vh', 'vh']" :key="i" :style="`background:var(--lv-${k})`"></i></span><span><b>BPR RISK</b><small>MANAJEMEN SISTEM · <span class="nw">POJK 13/POJK.03/2015</span> · <span class="nw">POJK 23/POJK.03/2018</span></small></span></div>
       <div class="claim">
-        <div class="comply" aria-label="Standar dan regulasi yang dipenuhi"><span><Icon name="shield" :size="14" />ISO 31000:2018</span><span><Icon name="book" :size="14" />Permen BUMN PER-2/MBU/03/2023</span></div>
-        <h2>Manajemen risiko terintegrasi, sesuai standar internasional dan regulasi pemerintah.</h2>
-        <p>Risk register, matriks & evaluasi, mitigasi, kontrol, KRI, insiden, review berkala, persetujuan berjenjang, dan pelaporan — dalam satu platform.</p>
+        <div class="comply" aria-label="Standar dan regulasi yang dipenuhi"><span><Icon name="shield" :size="14" />ISO 31000:2018</span><span><Icon name="book" :size="14" />POJK 13/POJK.03/2015 (BPR)</span><span><Icon name="book" :size="14" />POJK 23/POJK.03/2018 (BPR Syariah)</span></div>
+        <h2>Manajemen risiko terintegrasi untuk Bank Perekonomian Rakyat, sesuai ketentuan OJK.</h2>
+        <p>Risk register, matriks & evaluasi, mitigasi, kontrol, KRI, insiden, profil risiko semesteran, kajian produk dan aktivitas baru, persetujuan berjenjang, dan pelaporan — dalam satu platform.</p>
         <div class="reg">
-          <h3>Sesuai Peraturan Menteri BUMN <span class="nw">PER-2/MBU/03/2023</span></h3>
-          <p>Pedoman Tata Kelola dan Kegiatan Korporasi Signifikan BUMN, berlaku sejak 24 Maret 2023 dan menggantikan <span class="nw">PER-5/MBU/09/2022</span> tentang Penerapan Manajemen Risiko pada BUMN. BPR RISK MANAJEMEN SISTEM tidak hanya mengikuti proses ISO 31000, tetapi juga ketentuan manajemen risiko BUMN:</p>
+          <h3>Sesuai ketentuan OJK untuk BPR dan BPR Syariah</h3>
+          <p><span class="nw">POJK 13/POJK.03/2015</span> tentang Penerapan Manajemen Risiko bagi BPR dan <span class="nw">POJK 23/POJK.03/2018</span> tentang Penerapan Manajemen Risiko bagi BPRS. Selain proses ISO 31000, aplikasi ini mengikuti ketentuan tersebut:</p>
           <ul>
-            <li><b>Tiga lini &amp; organ pengelola</b> — Direksi, Dewan Komisaris/Dewan Pengawas, Komite Audit, dan Komite Pemantau Risiko</li>
-            <li><b>Taksonomi risiko T1–T3</b> — terintegrasi dari BUMN induk hingga anak perusahaan, dengan kuadran sistemik, signifikan, atau netral</li>
-            <li><b>Level risiko 5 tingkat &amp; kuantifikasi</b> — eksposur rupiah, risk limit, dan target residual per triwulan</li>
-            <li><b>Laporan triwulanan, Risk Maturity Index &amp; kajian risiko KKS</b></li>
+            <li><b>Empat pilar penerapan</b> — pengawasan aktif Direksi &amp; Dewan Komisaris; kebijakan, prosedur &amp; limit; proses dan sistem informasi manajemen risiko; pengendalian intern</li>
+            <li><b>Jenis risiko sesuai POJK</b> — kredit, operasional, kepatuhan, likuiditas, reputasi, stratejik, serta imbal hasil dan investasi bagi BPR Syariah</li>
+            <li><b>Profil risiko semesteran</b> — risiko inheren × kualitas penerapan manajemen risiko (KPMR), 5 peringkat, dan peringkat komposit</li>
+            <li><b>Kajian produk &amp; aktivitas baru</b>, SKMR/Pejabat Eksekutif MR, Komite Manajemen Risiko, dan Dewan Pengawas Syariah</li>
           </ul>
         </div>
       </div>
@@ -31,7 +31,7 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
     <section class="formside">
       <form class="lcard" novalidate @submit.prevent="submit">
         <h1>Masuk ke BPR RISK MANAJEMEN SISTEM</h1>
-        <p class="sub">Integrated Enterprise Risk Management Platform<br><span class="nw">ISO 31000</span> · <span class="nw">PER-2/MBU/03/2023</span></p>
+        <p class="sub">Sistem manajemen risiko BPR &amp; BPR Syariah<br><span class="nw">POJK 13/POJK.03/2015</span> · <span class="nw">POJK 23/POJK.03/2018</span></p>
         <div v-if="status" class="alert-box info" role="status" style="margin-bottom:14px">{{ status }}</div>
         <div v-if="form.errors.email || form.errors.password" class="alert-box bad" role="alert" style="margin-bottom:14px">{{ form.errors.email || form.errors.password }}</div>
         <div class="field"><label for="email">Alamat email</label><input id="email" v-model="form.email" class="inp" type="email" autocomplete="username" inputmode="email" required autofocus maxlength="160"></div>

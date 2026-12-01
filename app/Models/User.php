@@ -21,23 +21,24 @@ class User extends Authenticatable
         'risk_officer' => 'Risk Officer',
         'risk_owner' => 'Risk Owner',
         'management' => 'Management (Direksi)',
-        'board' => 'Dewan Komisaris / Komite',
-        'auditor' => 'Auditor (SPI)',
+        'board' => 'Dewan Komisaris / DPS',
+        'auditor' => 'Auditor (SKAI)',
     ];
 
     /**
-     * Pembagian peran menurut model tiga lini (PER-2/MBU/03/2023): lini pertama pemilik risiko, lini kedua fungsi
-     * manajemen risiko/kepatuhan, lini ketiga audit internal; ditambah organ Direksi dan Dewan Komisaris/Dewan Pengawas
-     * beserta Komite Audit dan Komite Pemantau Risiko.
+     * Pembagian peran menurut model tiga lini pada BPR/BPRS (POJK 13/POJK.03/2015; POJK 23/POJK.03/2018): lini pertama
+     * unit bisnis/operasional pemilik risiko, lini kedua fungsi manajemen risiko (SKMR / Pejabat Eksekutif) dan kepatuhan,
+     * lini ketiga Satuan Kerja Audit Intern (SKAI); ditambah organ Direksi, Dewan Komisaris, Dewan Pengawas Syariah
+     * (BPRS), serta Komite Audit, Komite Pemantau Risiko, dan Komite Manajemen Risiko.
      */
     public const LINES = [
         'risk_owner' => 'Lini 1 · Pemilik risiko',
         'risk_officer' => 'Lini 1 · Pemilik risiko',
-        'risk_manager' => 'Lini 2 · Fungsi manajemen risiko',
-        'risk_admin' => 'Lini 2 · Fungsi manajemen risiko',
-        'auditor' => 'Lini 3 · Audit internal (SPI)',
+        'risk_manager' => 'Lini 2 · Fungsi manajemen risiko & kepatuhan',
+        'risk_admin' => 'Lini 2 · Fungsi manajemen risiko & kepatuhan',
+        'auditor' => 'Lini 3 · Audit intern (SKAI)',
         'management' => 'Organ · Direksi',
-        'board' => 'Organ · Dewan Komisaris/Dewan Pengawas & Komite',
+        'board' => 'Organ · Dewan Komisaris / DPS & Komite',
         'super_admin' => 'Administrator sistem',
     ];
 

@@ -23,7 +23,7 @@ class Scope extends Model
         'area',
         'created_by',
         'kind',
-        'kks_type',
+        'pab_type',
         'transaction_value',
         'decision_organ',
         'decision_date',

@@ -16,7 +16,7 @@ class ReportService
 {
     public const TYPES = ['register' => 'Risk Register', 'profile' => 'Risk Profile', 'heatmap' => 'Risk Heatmap', 'top' => 'Top Risks', 'action_plans' => 'Risk Treatment (Action Plan)', 'residual' => 'Residual Risk',
         'kri' => 'KRI Report', 'incidents' => 'Risk Incident Report', 'trend' => 'Risk Trend', 'controls' => 'Control Effectiveness', 'overdue' => 'Mitigation Progress / Overdue Action', 'executive' => 'Executive Risk Report',
-        'quarterly' => 'Laporan Manajemen Risiko Triwulanan (BUMN)'];
+        'quarterly' => 'Laporan Pemantauan Risiko Triwulanan'];
 
     /** Format yang tersedia per jenis laporan (spesifikasi §13). */
     public const FORMATS = ['register' => ['xlsx', 'pdf'], 'profile' => ['pdf'], 'heatmap' => ['pdf'], 'top' => ['pdf', 'xlsx'], 'action_plans' => ['xlsx', 'pdf'], 'residual' => ['xlsx', 'pdf'],
@@ -117,8 +117,9 @@ class ReportService
     }
 
     /**
-     * Laporan pemantauan manajemen risiko triwulanan untuk BUMN (PER-2/MBU/03/2023 dan juknis pelaporannya):
-     * strategi & selera risiko, profil risiko, peta risiko inheren/residual, realisasi vs target triwulan,
+     * Laporan pemantauan manajemen risiko triwulanan internal BPR/BPRS untuk Direksi, Dewan Komisaris, dan Komite
+     * Pemantau Risiko (pelengkap laporan profil risiko semesteran kepada OJK): strategi & selera risiko, profil risiko,
+     * peta risiko inheren/residual, realisasi vs target triwulan,
      * realisasi perlakuan risiko dan biayanya, ikhtisar perubahan profil, KRI, dan loss event database.
      */
     private function quarterly(User $user, array $params, $risks, \Closure $incidents, \Closure $kris): array
@@ -132,7 +133,7 @@ class ReportService
         $settings = $user->organization?->settings ?? [];
         $scoring = app(\App\Support\Scoring::class);
         $riskIds = $risks->pluck('id');
-        $risks->load(['quarterTargets' => fn ($q) => $q->where('year', $year), 'category:id,name,parent_id,bumn_code', 'actionPlans']);
+        $risks->load(['quarterTargets' => fn ($q) => $q->where('year', $year), 'category:id,name,parent_id,ojk_code', 'actionPlans']);
         $paths = RiskCategory::tree()->keyBy('id');
         $snap = \App\Models\RiskSnapshot::whereIn('risk_id', $riskIds)->whereIn('period', [$prevEnd, $periodEnd])->get()->groupBy('period');
         $now = $snap->get($periodEnd, collect())->keyBy('risk_id');
@@ -141,7 +142,7 @@ class ReportService
         $profile = $risks->map(function ($r) use ($quarter, $now, $isCurrent, $paths) {
             $t = $r->quarterTargets->firstWhere('quarter', $quarter);
             $real = $isCurrent || !$now->has($r->id) ? ['score' => $r->residual_score, 'exposure' => $r->residual_exposure] : ['score' => $now[$r->id]->residual_score, 'exposure' => $now[$r->id]->residual_exposure];
-            return ['code' => $r->code, 'name' => $r->name, 'taxonomy' => $paths->get($r->category_id)?->path ?? $r->category?->name, 'bumn_code' => $r->category?->bumn_code, 'unit' => $r->unit?->name, 'owner' => $r->owner?->name,
+            return ['code' => $r->code, 'name' => $r->name, 'taxonomy' => $paths->get($r->category_id)?->path ?? $r->category?->name, 'ojk_code' => $r->category?->ojk_code, 'unit' => $r->unit?->name, 'owner' => $r->owner?->name,
                 'inherent' => $r->inherent_score, 'inherent_exposure' => $r->inherent_exposure, 'level' => $r->residual_level, 'treatment' => $r->treatment,
                 'target' => $t?->target_score, 'target_exposure' => $t?->target_exposure, 'real' => $real['score'], 'real_exposure' => $real['exposure'],
                 'met' => $t ? $real['score'] <= $t->target_score && ($t->target_exposure === null || $real['exposure'] === null || $real['exposure'] <= $t->target_exposure) : null];
@@ -160,7 +161,7 @@ class ReportService
         return [
             'title' => "Laporan Manajemen Risiko Triwulan {$quarter} Tahun {$year}",
             'year' => $year, 'quarter' => $quarter, 'period_start' => $start, 'period_end' => $end,
-            'settings' => $settings, 'intensity' => config('manrisk.risk_intensity')[$settings['risk_intensity'] ?? ''] ?? null,
+            'settings' => $settings, 'bank_label' => config('manrisk.ojk.bank_types')[\App\Support\Ojk::bankType($user->organization)], 'regulation' => \App\Support\Ojk::regulation($user->organization),
             'level_labels' => \App\Support\Scoring::levels(),
             'summary' => collect(\App\Support\Scoring::levels())->mapWithKeys(fn ($l, $k) => [$k => $risks->where('residual_level', $k)->count()])->all(),
             'inherent_summary' => collect(\App\Support\Scoring::levels())->mapWithKeys(fn ($l, $k) => [$k => $risks->filter(fn ($r) => $scoring->level((int) $r->inherent_l, (int) $r->inherent_i) === $k)->count()])->all(),

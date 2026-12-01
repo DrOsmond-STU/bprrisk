@@ -109,7 +109,7 @@ class ReportingIntegrationTest extends TestCase
     public function test_import_preview_survives_refresh_and_commit_redirects_with_ids(): void
     {
         $head = array_values(ImportService::RISK_COLUMNS);
-        $row = fn ($n) => [$n, 'A', 'Strategis', 'risk_owner@uji.test', '', 'sebab', 'kejadian', 'akibat', 'internal', 'process', '', 4, 4, 3, 3, 2, 2, 'reduce'];
+        $row = fn ($n) => [$n, 'A', 'STR', 'risk_owner@uji.test', '', 'sebab', 'kejadian', 'akibat', 'internal', 'process', '', 4, 4, 3, 3, 2, 2, 'reduce'];
         $r = $this->as('risk_officer')->post('/import/risk/preview', ['file' => $this->xlsx([$head, $row('Impor satu'), $row('Impor dua')])])->assertOk();
         $token = $r->viewData('page')['props']['preview']['token'];
         // muat ulang peramban: GET ke URL pratinjau menampilkan pratinjau yang sama, bukan 405

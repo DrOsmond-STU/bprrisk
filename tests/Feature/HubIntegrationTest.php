@@ -83,7 +83,7 @@ class HubIntegrationTest extends TestCase
 
     public function test_register_accepts_level_and_evaluation_lists_and_ids(): void
     {
-        $hi = $this->makeRisk(['residual_l' => 3, 'residual_i' => 4]);   // 12 high
+        $hi = $this->makeRisk(['residual_l' => 4, 'residual_i' => 4]);   // 16 high (Moderate to High, skema OJK)
         $vh = $this->makeRisk(['residual_l' => 4, 'residual_i' => 5]);   // 20 very_high
         $lo = $this->makeRisk(['residual_l' => 1, 'residual_i' => 2]);
         $this->as('risk_manager')->get('/risks?level=high,very_high')->assertInertia(fn ($p) => $p->where('risks.total', 2));

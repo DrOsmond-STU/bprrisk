@@ -60,7 +60,12 @@ class DemoSeeder extends Seeder
         $admin = User::withoutGlobalScopes()->where('organization_id', $this->org->id)->where('role', 'super_admin')->first();
         auth()->login($admin); // agar organization_id & audit terisi otomatis
         $this->scoring = new Scoring(CriteriaVersion::current());
-        $this->cats = RiskCategory::pluck('id', 'name')->all();
+        // Data demo lama memakai 10 kategori umum; petakan ke jenis risiko OJK (T1) agar tetap dapat dimuat.
+        $byName = RiskCategory::pluck('id', 'name')->all();
+        $map = ['Strategis' => 'Risiko Stratejik', 'Operasional' => 'Risiko Operasional', 'Keuangan' => 'Risiko Likuiditas', 'Kepatuhan' => 'Risiko Kepatuhan', 'Hukum' => 'Risiko Kepatuhan',
+            'Teknologi Informasi' => 'Risiko Operasional', 'Keamanan Siber' => 'Risiko Operasional', 'SDM' => 'Risiko Operasional', 'Reputasi' => 'Risiko Reputasi', 'Pihak Ketiga' => 'Risiko Operasional'];
+        $fallback = $byName['Risiko Operasional'] ?? reset($byName);
+        $this->cats = $byName + array_map(fn ($n) => $byName[$n] ?? $fallback, $map);
 
         $this->seedUnits();
         $this->seedPeople();
@@ -104,7 +109,7 @@ class DemoSeeder extends Seeder
 
     private function seedUnits(): void
     {
-        $typeMap = ['Organisasi' => 'organization', 'Unit Eselon I' => 'deputy', 'Direktorat' => 'directorate', 'Biro' => 'bureau', 'Bagian' => 'division', 'Subdirektorat' => 'subdivision', 'Unit Pengawasan' => 'unit'];
+        $typeMap = ['Organisasi' => 'organization', 'Unit Eselon I' => 'directorate', 'Direktorat' => 'directorate', 'Biro' => 'division', 'Bagian' => 'division', 'Subdirektorat' => 'unit', 'Unit Pengawasan' => 'function'];
         $skip = ['Program', 'Kegiatan', 'Proses Bisnis'];
         $n = 0;
         $walk = function (array $node, ?OrgUnit $parent, int $sort) use (&$walk, &$n, $typeMap, $skip) {
@@ -127,7 +132,7 @@ class DemoSeeder extends Seeder
             }
         };
         $walk($this->d['ORG_TREE'], null, 0);
-        $umr = OrgUnit::create(['name' => 'Unit Manajemen Risiko', 'code' => 'UMR-99', 'type' => 'unit', 'sort' => 99]);
+        $umr = OrgUnit::create(['name' => 'Unit Manajemen Risiko', 'code' => 'UMR-99', 'type' => 'function', 'sort' => 99]);
         $umr->refreshPath();
         $this->units['Unit Manajemen Risiko'] = $umr->id;
         // Akun peran bawaan yang bercakupan unit ditempatkan di Direktorat TI; manajer di UMR

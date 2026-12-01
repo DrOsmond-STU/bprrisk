@@ -16,7 +16,7 @@ const switchMode = () => { form.mode = form.mode === 'otp' ? 'recovery' : 'otp';
   <Head title="Verifikasi dua langkah" />
   <div class="login">
     <section class="brandside">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><i v-for="(k, i) in ['l', 'm', 'h', 'm', 'h', 'vh', 'h', 'vh', 'vh']" :key="i" :style="`background:var(--lv-${k})`"></i></span><span><b>BPR RISK</b><small>MANAJEMEN SISTEM · ISO 31000:2018</small></span></div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i v-for="(k, i) in ['l', 'm', 'h', 'm', 'h', 'vh', 'h', 'vh', 'vh']" :key="i" :style="`background:var(--lv-${k})`"></i></span><span><b>BPR RISK</b><small>MANAJEMEN SISTEM · POJK BPR/BPRS</small></span></div>
       <div class="claim">
         <h2>Verifikasi dua langkah melindungi akun Anda.</h2>
         <p>Meski kata sandi diketahui orang lain, akun tetap aman karena masuk membutuhkan kode yang hanya dikirim ke email Anda.</p>

@@ -59,7 +59,7 @@ for (const [list, prop] of [['/risks', 'risks'], ['/action-plans', 'plans'], ['/
 
 // 3) Halaman lain: setiap panel menjawab aksi pertamanya
 const pages = ['/dashboard', '/dashboard/executive', '/kris', '/alerts', '/context', '/criteria', '/risks/matrix', '/risks/evaluation', '/risks/residual', '/reviews', '/improvements', '/incidents/losses',
-  '/organization/objectives', '/organization/units', '/framework', '/rmi', '/approvals', '/reports', '/documents', '/admin/audit', '/risks/create'];
+  '/organization/objectives', '/organization/units', '/framework', '/risk-profiles', '/approvals', '/reports', '/documents', '/admin/audit', '/risks/create'];
 for (const p of pages) {
   await page.goto(BASE + p);
   log(`panel "${await askFirst(page)}" di ${p}`);

@@ -9,12 +9,12 @@ import Chart from '../../Components/Chart.vue';
 const props = defineProps({ items: Array, summary: Object, can: Object });
 // Nama modul pada butir kerangka → halaman aplikasi (hanya yang boleh dibuka peran pengguna)
 const role = usePage().props.auth.user.role;
-const MOD = [[/risk register|identifikasi|treatment/i, '/risks', 'Risk Register'], [/analisis|matriks/i, '/risks/matrix', 'Peta Risiko'], [/evaluasi/i, '/risks/evaluation', 'Evaluasi'], [/kriteria|taksonomi/i, '/criteria', 'Kriteria'], [/konteks|konsultasi/i, '/context', 'Konteks'],
+const MOD = [[/risk register|identifikasi|treatment/i, '/risks', 'Risk Register'], [/analisis|matriks/i, '/risks/matrix', 'Peta Risiko'], [/evaluasi/i, '/risks/evaluation', 'Evaluasi'], [/kriteria|taksonomi|limit/i, '/criteria', 'Kriteria'], [/konteks|konsultasi/i, '/context', 'Konteks'],
   [/organisasi/i, '/organization/units', 'Organisasi'], [/objective/i, '/organization/objectives', 'Sasaran'], [/kri|early warning/i, '/kris', 'KRI'], [/monitoring/i, '/risks/residual', 'Monitoring'], [/review/i, '/reviews', 'Review'], [/action plan/i, '/action-plans', 'Action Plan'],
-  [/continual|lesson/i, '/improvements', 'Perbaikan'], [/dokumen/i, '/documents', 'Dokumen'], [/insiden/i, '/incidents', 'Insiden'], [/loss/i, '/incidents/losses', 'Loss DB'], [/laporan/i, '/reports', 'Laporan'], [/notifikasi/i, '/alerts', 'Peringatan'], [/approval/i, '/approvals', 'Persetujuan'],
+  [/continual|lesson/i, '/improvements', 'Perbaikan'], [/kontrol/i, '/controls', 'Kontrol'], [/dokumen/i, '/documents', 'Dokumen'], [/insiden/i, '/incidents', 'Insiden'], [/loss/i, '/incidents/losses', 'Loss DB'], [/laporan/i, '/reports', 'Laporan'], [/notifikasi/i, '/alerts', 'Peringatan'], [/approval/i, '/approvals', 'Persetujuan'],
   [/audit trail/i, '/admin/audit', 'Audit Trail', ['super_admin', 'risk_admin', 'risk_manager', 'board', 'auditor']], [/executive/i, '/dashboard/executive', 'Executive', ['super_admin', 'risk_admin', 'risk_manager', 'management', 'board', 'auditor']]];
 const links = (m) => MOD.filter(([re, , , roles]) => re.test(m || '') && (!roles || roles.includes(role))).map(([, href, label]) => ({ href, label }));
-const groups = [['principle', 'Prinsip (klausul 4)'], ['framework', 'Kerangka kerja (klausul 5)'], ['process', 'Proses (klausul 6)']];
+const groups = [['pojk', 'Pilar penerapan MR (POJK)'], ['principle', 'Prinsip (klausul 4)'], ['framework', 'Kerangka kerja (klausul 5)'], ['process', 'Proses (klausul 6)']];
 const edit = ref(null);
 const form = useForm({ status: 'partial', score: 0, note: '' });
 const open = (i) => { edit.value = i; form.status = i.status; form.score = i.score ?? 0; form.note = i.note || ''; form.clearErrors(); };
@@ -22,8 +22,8 @@ const save = () => form.put(`/framework/${edit.value.id}`, { preserveScroll: tru
 const radar = { radar: { indicator: props.items.map((i) => ({ name: i.clause, max: 100 })), radius: '65%' }, series: [{ type: 'radar', data: [{ value: props.items.map((i) => i.score || 0), name: 'Skor kepatuhan', areaStyle: { opacity: .25 } }] }], tooltip: { trigger: 'item' } };
 </script>
 <template>
-  <Head title="Kerangka ISO 31000" />
-  <PageHead kicker="Tata Kelola" title="Kepatuhan kerangka ISO 31000:2018" sub="Penilaian mandiri terhadap 8 prinsip, 6 komponen kerangka kerja, dan 8 langkah proses; setiap butir dipetakan ke modul aplikasi." />
+  <Head title="Pilar POJK & ISO 31000" />
+  <PageHead kicker="Tata Kelola" title="Pilar penerapan manajemen risiko & kerangka ISO 31000" sub="Penilaian mandiri atas empat pilar penerapan manajemen risiko BPR/BPRS (POJK 13/POJK.03/2015; POJK 23/POJK.03/2018) serta 8 prinsip, 6 komponen kerangka kerja, dan 8 langkah proses ISO 31000:2018; setiap butir dipetakan ke modul aplikasi." />
   <div class="kpis"><div v-for="g in groups" :key="g[0]" class="kpi"><div class="k-l">{{ g[1] }}</div><div class="k-v">{{ summary[g[0]].pct }}%</div><div class="k-s">{{ summary[g[0]].met }} terpenuhi · {{ summary[g[0]].partial }} sebagian · {{ summary[g[0]].unmet }} belum</div><div class="meter"><i :style="`width:${summary[g[0]].pct}%`"></i></div></div></div>
   <div class="s-grid">
     <div class="card" style="grid-column:span 4"><div class="card-h"><h3>Profil kepatuhan</h3></div><div class="card-b"><Chart :option="radar" height="320px" /></div></div>

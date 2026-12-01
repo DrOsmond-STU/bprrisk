@@ -49,7 +49,7 @@ class CriteriaController extends Controller
             'dimensions.*.key' => ['required', 'string', 'max:20', 'regex:/^[a-z0-9_]+$/'],
             'dimensions.*.label' => ['required', 'string', 'max:60'],
             'matrix' => ['required', 'array', 'size:25'],
-            'matrix.*' => ['required', Rule::in(array_keys(Scoring::SCHEMES[is_string($request->input('scheme')) ? $request->input('scheme') : 'standard']['levels'] ?? Scoring::LEVELS))],
+            'matrix.*' => ['required', Rule::in(array_keys(Scoring::SCHEMES[is_string($request->input('scheme')) ? $request->input('scheme') : Scoring::currentScheme()]['levels'] ?? Scoring::LEVELS))],
             'thresholds.escalate' => ['required', 'integer', 'between:2,25'],
             'thresholds.critical' => ['required', 'integer', 'between:2,25', 'gte:thresholds.escalate'],
             'activate' => ['nullable', 'boolean'],
@@ -60,7 +60,7 @@ class CriteriaController extends Controller
                 CriteriaVersion::where('active', true)->update(['active' => false]);
             }
             return CriteriaVersion::create([
-                'version' => $next, 'scheme' => $data['scheme'] ?? 'standard', 'effective_from' => $data['effective_from'], 'likelihood' => $data['likelihood'], 'impact' => $data['impact'],
+                'version' => $next, 'scheme' => $data['scheme'] ?? Scoring::currentScheme(), 'effective_from' => $data['effective_from'], 'likelihood' => $data['likelihood'], 'impact' => $data['impact'],
                 'dimensions' => $data['dimensions'], 'matrix' => $data['matrix'], 'thresholds' => $data['thresholds'], 'active' => !empty($data['activate']), 'created_by' => $request->user()->id,
             ]);
         });
@@ -104,7 +104,7 @@ class CriteriaController extends Controller
     private function categoryTree()
     {
         $counts = $this->scopeUnits(Risk::query())->where('status', '!=', 'closed')->selectRaw('category_id, count(*) as n')->groupBy('category_id')->pluck('n', 'category_id');
-        return RiskCategory::tree()->map(fn ($c) => $c->only('id', 'parent_id', 'name', 'name_en', 'bumn_code', 'description', 'appetite', 'tolerance', 'risk_limit', 'sort', 'active')
+        return RiskCategory::tree()->map(fn ($c) => $c->only('id', 'parent_id', 'name', 'name_en', 'ojk_code', 'description', 'appetite', 'tolerance', 'risk_limit', 'sort', 'active')
             + ['depth' => $c->depth, 'path' => $c->path, 'risks_count' => (int) ($counts[$c->id] ?? 0), 'risks_total' => (int) collect($c->descendant_ids)->sum(fn ($id) => $counts[$id] ?? 0)])->values();
     }
 
@@ -149,7 +149,7 @@ class CriteriaController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'name_en' => ['nullable', 'string', 'max:120'],
-            'bumn_code' => ['nullable', 'string', 'max:40'],
+            'ojk_code' => ['nullable', 'string', 'max:40'],
             'description' => ['nullable', 'string', 'max:1000'],
             'parent_id' => ['nullable', Rule::exists('risk_categories', 'id')->where('organization_id', $request->user()->organization_id), Rule::notIn($own ?: [$c?->id]),
                 function ($attr, $value, $fail) use ($tree, $subDepth) {

@@ -40,7 +40,7 @@ class AiAssistantTest extends TestCase
         config(['manrisk.ai.daily_limit' => 500]);
         $detail = ['risk' => $this->ids['riskA'], 'action_plan' => $this->ids['plan'], 'control' => $this->ids['control'], 'incident' => $this->ids['incident']];
         foreach (AssistantService::MODULES as $module => [$label, $actions]) {
-            if ($module === 'rmi_assessment') {
+            if ($module === 'risk_profile') {
                 continue;
             }
             $this->as('super_admin')->getJson('/ai/assist?module=' . $module)->assertOk()->assertJsonPath('module', $module);

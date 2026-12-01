@@ -44,7 +44,7 @@ class ImportService
         $sheet = $ss->getActiveSheet();
         $sheet->setTitle($type === 'kri' ? 'Nilai KRI' : 'Risiko');
         $sheet->fromArray([array_values($cols)], null, 'A1');
-        $example = $type === 'kri' ? ['KRI-001', now()->format('Y-m'), 2.5, 'Laporan bulanan'] : ['Contoh: Gangguan layanan aplikasi', 'TI-01', 'Teknologi Informasi', 'owner@manrisk.id', 'SS-1', 'server tunggal tanpa redundansi', 'layanan tidak tersedia', 'pengguna tidak dapat mengakses layanan', 'internal', 'technology', 'Backup harian', 4, 4, 3, 3, 2, 2, 'reduce'];
+        $example = $type === 'kri' ? ['KRI-001', now()->format('Y-m'), 2.5, 'Laporan bulanan'] : ['Contoh: Gangguan layanan aplikasi', 'TI-01', 'Risiko Operasional', 'owner@manrisk.id', 'SS-1', 'server tunggal tanpa redundansi', 'layanan tidak tersedia', 'pengguna tidak dapat mengakses layanan', 'internal', 'technology', 'Backup harian', 4, 4, 3, 3, 2, 2, 'reduce'];
         $sheet->fromArray([$example], null, 'A2');
         $sheet->getStyle('1:1')->getFont()->setBold(true);
         foreach (range(1, count($cols)) as $c) {
@@ -93,7 +93,9 @@ class ImportService
     public function validateRisks(array $rows, User $user): array
     {
         $units = OrgUnit::get(['id', 'code', 'name'])->keyBy(fn ($u) => mb_strtolower($u->code));
-        $cats = RiskCategory::where('active', true)->get(['id', 'name'])->keyBy(fn ($c) => mb_strtolower($c->name));
+        // kategori dikenali dari nama atau kode OJK (mis. "Risiko Operasional" atau "OPR")
+        $catRows = RiskCategory::where('active', true)->get(['id', 'name', 'ojk_code']);
+        $cats = $catRows->keyBy(fn ($c) => mb_strtolower($c->name))->union($catRows->filter(fn ($c) => $c->ojk_code)->keyBy(fn ($c) => mb_strtolower($c->ojk_code)));
         $owners = User::where('active', true)->get(['id', 'email'])->keyBy(fn ($u) => mb_strtolower($u->email));
         $objs = Objective::get(['id', 'code'])->keyBy(fn ($o) => mb_strtolower($o->code));
         $valid = [];

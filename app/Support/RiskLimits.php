@@ -22,7 +22,7 @@ class RiskLimits
             $exposure = (float) $rs->sum('residual_exposure');
             $limit = $c->risk_limit !== null ? (float) $c->risk_limit : null;
             $pct = $limit ? round($exposure / $limit * 100, 1) : null;
-            return ['id' => $c->id, 'name' => $c->name, 'path' => $c->path, 'depth' => $c->depth, 'bumn_code' => $c->bumn_code, 'n' => $rs->count(),
+            return ['id' => $c->id, 'name' => $c->name, 'path' => $c->path, 'depth' => $c->depth, 'ojk_code' => $c->ojk_code, 'n' => $rs->count(),
                 'inherent' => (float) $rs->sum('inherent_exposure'), 'exposure' => $exposure, 'limit' => $limit, 'pct' => $pct,
                 'status' => $limit === null ? 'none' : ($exposure > $limit ? 'breach' : ($exposure >= $limit * self::NEAR ? 'near' : 'ok'))];
         })->values();
