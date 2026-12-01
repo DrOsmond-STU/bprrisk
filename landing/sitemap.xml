@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://manajemenrisiko.semestateknologiutama.com/</loc>
-    <lastmod>2026-11-22</lastmod>
+    <loc>https://manajemenrisikobpr.semestateknologiutama.com/</loc>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
-    <image:image><image:loc>https://manajemenrisiko.semestateknologiutama.com/assets/img/dashboard.webp</image:loc><image:title>Risk Dashboard aplikasi manajemen risiko ManRisk ERM</image:title></image:image>
-    <image:image><image:loc>https://manajemenrisiko.semestateknologiutama.com/assets/img/exposure-limit.webp</image:loc><image:title>Eksposur risiko vs risk limit taksonomi T1-T3 PER-2/MBU/03/2023</image:title></image:image>
-    <image:image><image:loc>https://manajemenrisiko.semestateknologiutama.com/assets/img/rmi.webp</image:loc><image:title>Risk Maturity Index (RMI) BUMN</image:title></image:image>
-    <image:image><image:loc>https://manajemenrisiko.semestateknologiutama.com/assets/img/kks.webp</image:loc><image:title>Kajian risiko Kegiatan Korporasi Signifikan (KKS)</image:title></image:image>
-    <image:image><image:loc>https://manajemenrisiko.semestateknologiutama.com/assets/img/taxonomy.webp</image:loc><image:title>Taksonomi risiko T1-T3 BUMN</image:title></image:image>
-    <image:image><image:loc>https://manajemenrisiko.semestateknologiutama.com/assets/img/register.webp</image:loc><image:title>Risk Register aplikasi manajemen risiko</image:title></image:image>
-    <image:image><image:loc>https://manajemenrisiko.semestateknologiutama.com/assets/img/matrix.webp</image:loc><image:title>Matriks risiko 5x5 ISO 31000</image:title></image:image>
+    <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/dashboard.webp</image:loc><image:title>Risk Dashboard aplikasi manajemen risiko BPR</image:title></image:image>
+    <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/risk-profile.webp</image:loc><image:title>Penilaian profil risiko BPR inheren x KPMR</image:title></image:image>
+    <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/kri.webp</image:loc><image:title>KRI rasio BPR: NPL, LDR, cash ratio, KPMM</image:title></image:image>
+    <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/pab.webp</image:loc><image:title>Kajian risiko produk dan aktivitas baru BPR</image:title></image:image>
+    <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/taxonomy.webp</image:loc><image:title>Jenis risiko POJK BPR dan BPR Syariah</image:title></image:image>
+    <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/exposure-limit.webp</image:loc><image:title>Eksposur risiko vs limit risiko BPR</image:title></image:image>
+    <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/register.webp</image:loc><image:title>Risk Register aplikasi manajemen risiko BPR</image:title></image:image>
+    <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/matrix.webp</image:loc><image:title>Matriks risiko 5x5 ISO 31000</image:title></image:image>
   </url>
 </urlset>
