@@ -42,6 +42,8 @@ class HandleInertiaRequests extends Middleware
                 'approvals' => \App\Support\UnitScope::morph(Approval::query(), $user, false)->where('status', 'pending')->with('steps')->get()
                     ->filter(fn ($a) => $a->requester_id !== $user->id && ($s = $a->steps->firstWhere('step_no', $a->current_step)) && ($s->role === $user->role || $user->role === 'super_admin'))->count(),
             ] : null,
+            // multi kantor: kantor aktif & pilihan (Konsolidasi / Kantor Pusat / Kantor Cabang)
+            'office' => fn () => $user ? ['current' => \App\Support\Offices::current($request), 'label' => \App\Support\Offices::label(\App\Support\Offices::current($request)), 'options' => \App\Support\Offices::options($user)] : null,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

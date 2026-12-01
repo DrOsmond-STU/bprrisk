@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Dokumen | Spesifikasi kebutuhan & rancangan teknis (pra-pengembangan) |
-| Versi | 2.1 — 1 Desember 2026 |
+| Versi | 2.2 — 1 Desember 2026 |
 | Status | Diperbarui: disesuaikan dengan ketentuan OJK untuk BPR/BPRS (versi 1.0 bertema umum) |
 | Acuan | POJK 13/POJK.03/2015, POJK 23/POJK.03/2018 dan SEOJK pelaksananya, ISO 31000:2018, rancangan 35 fitur, purwarupa UI |
 | Aplikasi | `bprrisk.semestateknologiutama.com` |
@@ -375,6 +375,17 @@ Format tiap butir: **ID** — kebutuhan. *Kriteria penerimaan* ditulis ringkas; 
 - **F-PRF-09** **Tindak lanjut** profil final: tanggal dan hasil pembahasan oleh Direksi & Dewan Komisaris (pilar pengawasan aktif), tanggal dan nomor surat penyampaian kepada OJK (nomor wajib bila tanggal diisi; tanggal tidak boleh mendatang). Daftar menandai profil final yang belum disampaikan; data tampil di PDF. Penilaian tetap terkunci.
 - **F-PRF-08** Hak: disusun Super Admin/Risk Admin/Risk Manager; dibaca Direksi, Dewan Komisaris/DPS, dan SKAI; tidak tersedia bagi peran bercakupan unit. Setiap perubahan peringkat dicatat di audit trail.
 
+### 4.22 Multi kantor: Kantor Pusat, Kantor Cabang, dan konsolidasi grup — **sudah diterapkan**
+
+- **F-OFC-01** Kantor diturunkan dari Struktur Organisasi: setiap unit bertipe *Kantor Cabang* beserta seluruh sub-unitnya (mis. *Kantor Kas*) adalah satu kantor cabang; unit lain milik *Kantor Pusat*. Tidak perlu data master terpisah; menambah cabang cukup dengan menambah unit bertipe Kantor Cabang.
+- **F-OFC-02** Pemilih kantor di header: **Konsolidasi** (seluruh grup), **Kantor Pusat**, atau tiap **Kantor Cabang**. Pilihan disimpan per sesi pengguna dan dapat diubah lewat tautan `?office=` (mis. dari rekap per kantor).
+- **F-OFC-03** Pilihan kantor berlaku untuk Dashboard, Executive Dashboard, Risk Register (termasuk ekspor), Peta Risiko, Evaluasi, Monitoring Residual, KRI, Insiden, Loss Event Database, Action Plan, dan Kontrol. Daftar unit pada filter mengikuti kantor aktif.
+- **F-OFC-04** Aturan per objek: risiko, insiden, dan unit mengikuti `unit_id`; KRI mengikuti unit risiko yang dipantaunya (KRI tanpa risiko = Kantor Pusat); action plan tampil bila unit pelaksana *atau* risikonya berada di kantor tersebut; kontrol tampil bila unitnya, risiko terkaitnya, atau (untuk Kantor Pusat) kontrol tanpa unit berada di kantor tersebut.
+- **F-OFC-05** Pengguna bercakupan unit (Risk Officer/Risk Owner cabang) hanya mendapat kantornya sendiri; pilihan konsolidasi tidak tersedia dan permintaan kantor lain ditolak (422).
+- **F-OFC-06** Laporan dapat dibuat per kantor atau konsolidasi (bawaan: kantor aktif). Kepala laporan mencantumkan kantor; nama berkas memuat nama kantor atau "konsolidasi". Laporan konsolidasi Risk Register, Risk Profile/Eksekutif, dan Triwulanan memuat **rekap per kantor** (risiko aktif, tinggi+, eskalasi, rata-rata residual, eksposur residual dan pangsanya, insiden dan kerugian tahun berjalan, KRI waspada/kritis, action plan terlambat); Excel konsolidasi menambah kolom "Kantor" dan lembar "Rekap per kantor". Laporan terjadwal menyimpan kantor.
+- **F-OFC-07** Executive Dashboard dalam mode konsolidasi menampilkan kartu **Perbandingan kantor**; nama kantor membuka tampilan kantor tersebut.
+- **F-OFC-08** **Profil Risiko OJK selalu tingkat bank (konsolidasi seluruh kantor)** karena dilaporkan per bank; ringkasan Risk Register pada penilaian tidak terpengaruh pilihan kantor. Kajian PAB juga tingkat bank.
+
 ### 4.20 Integrasi (fitur #29) — lihat §15.
 
 ---
@@ -476,6 +487,15 @@ komposit_berlaku   = komposit_ditetapkan ?? komposit_indikatif          // berbe
 penerapan_penuh = modal_inti ≥ ambang (bawaan Rp50 miliar, MR_OJK_MODAL_INTI_THRESHOLD)
 jenis risiko wajib = fase "all" (kredit, operasional, kepatuhan, likuiditas)
                    + fase "large" (reputasi, stratejik; BPRS: imbal hasil, investasi) bila penerapan_penuh
+```
+
+### 5.12 Kantor dan konsolidasi
+
+```
+kantor(unit)   = Kantor Cabang terdalam yang menjadi induk unit (path), selain itu Kantor Pusat
+unit(kantor)   = Kantor Pusat: semua unit di luar subtree Kantor Cabang; Kantor Cabang: unit cabang + seluruh sub-unitnya
+tampilan       = cakupan unit pengguna ∩ unit(kantor aktif) ∩ filter unit
+konsolidasi    = Σ seluruh kantor (tanpa eliminasi antarkantor); pangsa eksposur = eksposur kantor / eksposur konsolidasi
 ```
 
 Penerapan penuh menandai kewajiban SKMR dan Komite Manajemen Risiko (Pengaturan Organisasi menampilkan peringatan bila keduanya belum ditetapkan); selain itu fungsi MR dapat dijalankan Pejabat Eksekutif. Ambang dan pembagian fase adalah nilai bawaan yang wajib dicocokkan dengan ketentuan yang berlaku.
@@ -1125,3 +1145,4 @@ Submit (pengaju), Review (menelaah tanpa memutus), Revisi (dikembalikan untuk pe
 | 1.0 | 5 Okt 2026 | Draf awal berdasarkan rancangan 35 fitur dan purwarupa | Tim ManRisk |
 | 2.0 | 1 Des 2026 | Disesuaikan untuk BPR/BPRS: acuan POJK 13/POJK.03/2015 & 23/POJK.03/2018, peran Dewan Komisaris/DPS, Profil BPR, taksonomi jenis risiko POJK, skema 5 peringkat OJK, Profil Risiko semesteran (§4.21, §5.9–5.11), kajian Produk & Aktivitas Baru, pilar POJK, laporan dan skenario uji baru; nama aplikasi BPR RISK MANAJEMEN SISTEM | Tim BPR RISK |
 | 2.1 | 1 Des 2026 | Tindak lanjut profil risiko (pembahasan Direksi/Dewan Komisaris, penyampaian ke OJK), pelaporan PAB ke OJK, peringatan kelengkapan SKMR/Komite MR; pemetaan kepatuhan di `docs/KEPATUHAN-POJK.md` | Tim BPR RISK |
+| 2.2 | 1 Des 2026 | Multi kantor: Kantor Pusat dan Kantor Cabang (dengan Kantor Kas), pemilih kantor di header, tampilan per kantor, laporan per kantor dan konsolidasi dengan rekap per kantor, perbandingan kantor di Executive Dashboard; data demo 3 kantor cabang | Tim BPR RISK |

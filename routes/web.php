@@ -153,6 +153,7 @@ Route::middleware(['auth', 'session.policy', 'password.fresh', 'throttle:app'])-
     Route::delete('/lessons/{lesson}', [ImprovementController::class, 'destroyLesson'])->name('lessons.destroy');
     Route::get('/framework', [ImprovementController::class, 'framework'])->name('framework.index');
     // Profil Risiko semesteran (POJK 13/POJK.03/2015; POJK 23/POJK.03/2018)
+    Route::put('/office', [\App\Http\Controllers\OfficeController::class, 'update'])->name('office.update');
     Route::get('/risk-profiles', [RiskProfileController::class, 'index'])->name('profiles.index');
     Route::post('/risk-profiles', [RiskProfileController::class, 'store'])->name('profiles.store');
     Route::get('/risk-profiles/{profile}', [RiskProfileController::class, 'show'])->name('profiles.show');

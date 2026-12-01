@@ -26,7 +26,7 @@ class DashboardController extends Controller
         if (!empty($f['unit_id']) && ($unit = OrgUnit::find($f['unit_id'])) && $user->canAccessUnit($unit->id)) {
             $unitFilter = $unit->descendantIds();
         }
-        $risks = $this->scopeUnits(Risk::query())->when($unitFilter, fn ($q) => $q->whereIn('unit_id', $unitFilter))->where('status', '!=', 'closed')
+        $risks = $this->scopeOffice($this->scopeUnits(Risk::query()))->when($unitFilter, fn ($q) => $q->whereIn('unit_id', $unitFilter))->where('status', '!=', 'closed')
             ->with(['unit:id,name', 'category:id,name', 'owner:id,name', 'objective:id,code,name', 'process:id,name', 'actionPlans:id,risk_id,code,title,progress,expected_dl,expected_di,cancelled_at,completed_at,due_date'])->get();
         $byLevel = array_fill_keys(array_keys(Scoring::levels()), 0);
         $heat = [];
@@ -51,7 +51,7 @@ class DashboardController extends Controller
 
         return Inertia::render('Dashboard/Index', [
             'filters' => (object) $f,
-            'units' => $user->isUnitScoped() ? $this->unitOptions(true) : $this->unitOptions(),
+            'units' => $this->unitOptions($user->isUnitScoped(), true),
             'kpi' => [
                 'total' => $risks->count(),
                 'high' => $summary['high'],
@@ -59,14 +59,14 @@ class DashboardController extends Controller
                 'plans_total' => $plans->count(),
                 'plans_overdue' => $overdue->count(),
                 'kri_breach' => $kriBreach,
-                'incidents_open' => $this->scopeUnits(Incident::query())->when($unitFilter, fn ($q) => $q->whereIn('unit_id', $unitFilter))->where('status', '!=', 'closed')->count(),
+                'incidents_open' => $this->scopeOffice($this->scopeUnits(Incident::query()))->when($unitFilter, fn ($q) => $q->whereIn('unit_id', $unitFilter))->where('status', '!=', 'closed')->count(),
                 // Sama dengan badge "Persetujuan": pengajuan yang menunggu keputusan pengguna ini
                 'pending_approvals' => \App\Support\UnitScope::morph(Approval::query(), $user, false)->where('status', 'pending')->with('steps')->get()
                     ->filter(fn ($a) => $a->requester_id !== $user->id && ($s = $a->steps->firstWhere('step_no', $a->current_step)) && ($s->role === $user->role || $user->role === 'super_admin'))->count(),
                 'controls_weak' => $this->scopedControls()->where('active', true)->where(fn ($q) => $q->where('operating_eff', '<=', 2)->orWhere('design_eff', '<=', 2))->count(),
                 'no_controls' => $riskIds->isEmpty() ? 0 : Risk::whereIn('id', $riskIds)->doesntHave('controls')->count(),
-                'new_year' => $this->scopeUnits(Risk::query())->whereYear('created_at', now()->year)->count(),
-                'closed_year' => $this->scopeUnits(Risk::query())->where('status', 'closed')->whereYear('closed_at', now()->year)->count(),
+                'new_year' => $this->scopeOffice($this->scopeUnits(Risk::query()))->whereYear('created_at', now()->year)->count(),
+                'closed_year' => $this->scopeOffice($this->scopeUnits(Risk::query()))->where('status', 'closed')->whereYear('closed_at', now()->year)->count(),
                 'treating' => $risks->where('status', 'treating')->count(),
                 'above_target' => $risks->filter(fn ($r) => $r->residual_score > $r->target_score)->count(),
                 'up' => $summary['up'], 'down' => $summary['down'], 'flat' => $risks->where('trend', 'flat')->count(),
@@ -113,7 +113,11 @@ class DashboardController extends Controller
 
     public function executive(Request $request)
     {
-        $risks = Risk::where('status', '!=', 'closed')->with(['category:id,name,appetite,tolerance', 'unit:id,name'])->get();
+        $office = \App\Support\Offices::current($request);
+        $officeUnits = \App\Support\Offices::unitIds($office);
+        $inOffice = fn ($q, $col = 'unit_id') => $officeUnits === null ? $q : $q->whereIn($col, $officeUnits);
+        $officeRisks = fn () => $inOffice(Risk::query()->select('id'));
+        $risks = $inOffice(Risk::where('status', '!=', 'closed'))->with(['category:id,name,appetite,tolerance', 'unit:id,name'])->get();
         $scoring = app(Scoring::class);
         $cats = RiskCategory::where('active', true)->orderBy('sort')->get()->map(function ($c) use ($risks) {
             $rs = $risks->where('category_id', $c->id);
@@ -122,17 +126,17 @@ class DashboardController extends Controller
                 'status' => $max > $c->tolerance ? 'breach' : ($max > $c->appetite ? 'watch' : 'ok')];
         });
         $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m'));
-        $snap = RiskSnapshot::whereIn('period', $periods)->get()->groupBy('period');
+        $snap = RiskSnapshot::whereIn('period', $periods)->when($officeUnits !== null, fn ($q) => $q->whereIn('risk_id', $officeRisks()))->get()->groupBy('period');
         $trend = $periods->map(fn ($p) => ['period' => $p,
             'high' => $snap->get($p, collect())->whereIn('level', ['high', 'very_high'])->count(),
             'total' => $snap->get($p, collect())->count(),
             'avg' => round((float) $snap->get($p, collect())->avg('residual_score'), 1)]);
-        $plans = ActionPlan::whereNull('cancelled_at')->get();
+        $plans = \App\Support\Offices::applyPlan(ActionPlan::whereNull('cancelled_at'), $office)->get();
         $quarters = collect(range(3, 0))->map(function ($i) {
             $d = now()->subQuarters($i);
             return ['label' => 'TW' . $d->quarter . ' ' . $d->year, 'period' => $d->copy()->lastOfQuarter()->min(now())->format('Y-m')];
         });
-        $qs = RiskSnapshot::whereIn('period', $quarters->pluck('period'))->get()->groupBy('period');
+        $qs = RiskSnapshot::whereIn('period', $quarters->pluck('period'))->when($officeUnits !== null, fn ($q) => $q->whereIn('risk_id', $officeRisks()))->get()->groupBy('period');
         $heat = ['residual' => [], 'inherent' => []];
         foreach ($risks as $r) {
             $heat['residual']["{$r->residual_l}-{$r->residual_i}"] = ($heat['residual']["{$r->residual_l}-{$r->residual_i}"] ?? 0) + 1;
@@ -144,14 +148,14 @@ class DashboardController extends Controller
             'metrics' => $this->metrics($risks),
             'heat' => $heat,
             'quarters' => $quarters->map(fn ($q) => ['label' => $q['label']] + collect($lvKeys)->mapWithKeys(fn ($lv) => [$lv => $qs->get($q['period'], collect())->where('level', $lv)->count()])->all()),
-            'movement' => ['new' => Risk::whereYear('created_at', now()->year)->count(), 'closed' => Risk::where('status', 'closed')->whereYear('closed_at', now()->year)->count(), 'treating' => $risks->where('status', 'treating')->count(),
+            'movement' => ['new' => $inOffice(Risk::query())->whereYear('created_at', now()->year)->count(), 'closed' => $inOffice(Risk::query())->where('status', 'closed')->whereYear('closed_at', now()->year)->count(), 'treating' => $risks->where('status', 'treating')->count(),
                 'above_target' => $risks->filter(fn ($r) => $r->residual_score > $r->target_score)->count(), 'up' => $risks->where('trend', 'up')->count(), 'down' => $risks->where('trend', 'down')->count(), 'flat' => $risks->where('trend', 'flat')->count(),
                 'inherent' => collect($lvKeys)->mapWithKeys(fn ($lv) => [$lv => $risks->filter(fn ($r) => $scoring->level((int) $r->inherent_l, (int) $r->inherent_i) === $lv)->count()])],
             'appetite_statement' => collect($request->user()->organization?->settings ?? [])->only('appetite_statement', 'appetite_basis', 'appetite_date'),
             'exposure' => \App\Support\RiskLimits::total($risks, $request->user()->organization?->settings ?? []),
             'ai_summary' => app(\App\Services\AiService::class)->available() ? app(\App\Services\AiService::class)->dashboardSummary(['total' => $risks->count(), 'high' => $risks->whereIn('residual_level', ['high', 'very_high'])->count(), 'escalate' => $risks->whereIn('evaluation', ['escalate', 'critical'])->count(),
-                'realization' => $this->metrics($risks)['realization'], 'overdue' => ActionPlan::whereNull('cancelled_at')->where('progress', '<', 100)->where('due_date', '<', now()->startOfDay())->count(), 'kri_breach' => Kri::whereIn('status', ['warning', 'critical'])->count(),
-                'up' => $risks->where('trend', 'up')->count(), 'down' => $risks->where('trend', 'down')->count()], $risks->sortByDesc('residual_score')->take(5)->map(fn ($r) => $r->only('code', 'name', 'residual_score'))->values()->all(), 'exec:' . $request->user()->organization_id) : null,
+                'realization' => $this->metrics($risks)['realization'], 'overdue' => \App\Support\Offices::applyPlan(ActionPlan::whereNull('cancelled_at'), $office)->where('progress', '<', 100)->where('due_date', '<', now()->startOfDay())->count(), 'kri_breach' => \App\Support\Offices::applyKri(Kri::query(), $office)->whereIn('status', ['warning', 'critical'])->count(),
+                'up' => $risks->where('trend', 'up')->count(), 'down' => $risks->where('trend', 'down')->count()], $risks->sortByDesc('residual_score')->take(5)->map(fn ($r) => $r->only('code', 'name', 'residual_score'))->values()->all(), 'exec:' . $office . ':' . $request->user()->organization_id) : null,
             'summary' => [
                 'total' => $risks->count(),
             ] + collect($lvKeys)->mapWithKeys(fn ($lv) => [$lv => $risks->where('residual_level', $lv)->count()])->all() + [
@@ -160,13 +164,16 @@ class DashboardController extends Controller
                 'avg_inherent' => round((float) $risks->avg('inherent_score'), 1),
                 'plan_done' => $plans->where('progress', 100)->count(),
                 'plan_total' => $plans->count(),
-                'loss_ytd' => (float) Incident::whereYear('occurred_at', now()->year)->sum('loss_amount'),
-                'incidents_ytd' => Incident::whereYear('occurred_at', now()->year)->count(),
+                'loss_ytd' => (float) $inOffice(Incident::query())->whereYear('occurred_at', now()->year)->sum('loss_amount'),
+                'incidents_ytd' => $inOffice(Incident::query())->whereYear('occurred_at', now()->year)->count(),
             ],
             'appetite' => $cats,
             'trend' => $trend,
             'top' => $risks->sortByDesc('residual_score')->take(10)->values()->map(fn ($r) => $r->only('id', 'code', 'name', 'residual_score', 'residual_level', 'evaluation', 'trend', 'treatment') + ['unit' => $r->unit?->name, 'category' => $r->category?->name]),
-            'units' => OrgUnit::withCount(['risks' => fn ($q) => $q->where('status', '!=', 'closed')])->with(['risks' => fn ($q) => $q->where('status', '!=', 'closed')->select('id', 'unit_id', 'residual_score', 'residual_level')])->get()
+            // perbandingan antarkantor hanya saat konsolidasi grup
+            'offices' => $officeUnits === null && \App\Support\Offices::enabled() ? app(\App\Services\OfficeSummary::class)->rows() : null,
+            'office_view' => ['key' => $office, 'label' => \App\Support\Offices::label($office)],
+            'units' => $inOffice(OrgUnit::query(), 'id')->withCount(['risks' => fn ($q) => $q->where('status', '!=', 'closed')])->with(['risks' => fn ($q) => $q->where('status', '!=', 'closed')->select('id', 'unit_id', 'residual_score', 'residual_level')])->get()
                 ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'n' => $u->risks_count, 'high' => $u->risks->whereIn('residual_level', ['high', 'very_high'])->count(), 'avg' => round((float) $u->risks->avg('residual_score'), 1)])->filter(fn ($u) => $u['n'] > 0)->values(),
         ]);
     }
@@ -174,13 +181,13 @@ class DashboardController extends Controller
     private function scopedKris()
     {
         $u = request()->user();
-        return Kri::query()->when($u->isUnitScoped(), fn ($q) => $q->whereIn('risk_id', \App\Support\UnitScope::riskIdsQuery($u)));
+        return \App\Support\Offices::applyKri(Kri::query()->when($u->isUnitScoped(), fn ($q) => $q->whereIn('risk_id', \App\Support\UnitScope::riskIdsQuery($u))));
     }
 
     private function scopedControls()
     {
         $ids = request()->user()->accessibleUnitIds();
         // Sama dengan daftar Kontrol: tanpa unit, unit dalam cakupan, atau terkait risiko dalam cakupan
-        return Control::query()->when($ids !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('unit_id')->orWhereIn('unit_id', $ids)->orWhereHas('risks', fn ($r) => $r->whereIn('unit_id', $ids))));
+        return \App\Support\Offices::applyControl(Control::query()->when($ids !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('unit_id')->orWhereIn('unit_id', $ids)->orWhereHas('risks', fn ($r) => $r->whereIn('unit_id', $ids)))));
     }
 }

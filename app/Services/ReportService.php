@@ -23,12 +23,19 @@ class ReportService
         'kri' => ['pdf', 'xlsx'], 'incidents' => ['pdf', 'xlsx'], 'trend' => ['pdf', 'xlsx'], 'controls' => ['xlsx', 'pdf'], 'overdue' => ['xlsx', 'pdf'], 'executive' => ['pdf'], 'quarterly' => ['pdf', 'xlsx']];
 
     /** Filter risiko yang sama dengan Risk Register (RiskController::filtered) untuk laporan. */
-    public const RISK_FILTERS = ['q', 'unit_id', 'category_id', 'owner_id', 'objective_id', 'process_id', 'level', 'evaluation', 'status'];
+    public const RISK_FILTERS = ['office', 'q', 'unit_id', 'category_id', 'owner_id', 'objective_id', 'process_id', 'level', 'evaluation', 'status'];
 
-    /** Unit efektif: cakupan pengguna ∩ unit filter (beserta sub-unitnya); null = tanpa batas. */
+    /** Laporan yang memuat rekap per kantor saat konsolidasi grup. */
+    public const OFFICE_RECAP = ['executive', 'profile', 'quarterly', 'register'];
+
+    /** Unit efektif: cakupan pengguna ∩ kantor ∩ unit filter (beserta sub-unitnya); null = tanpa batas. */
     public function unitIds(User $user, array $params): ?array
     {
         $units = $user->accessibleUnitIds();
+        $office = \App\Support\Offices::unitIds($params['office'] ?? null);
+        if ($office !== null) {
+            $units = $units === null ? $office : array_values(array_intersect($units, $office));
+        }
         if (!empty($params['unit_id'])) {
             $f = OrgUnit::find($params['unit_id'])?->descendantIds() ?? [];
             $units = $units === null ? $f : array_values(array_intersect($units, $f));
@@ -90,7 +97,19 @@ class ReportService
         // insiden & KRI mengikuti unit efektif (cakupan pengguna ∩ filter unit), bukan hanya untuk pengguna bercakupan
         $incidents = fn () => Incident::with(['risk:id,code', 'unit:id,name'])->when($units !== null, fn ($q) => $q->whereIn('unit_id', $units));
         $kris = fn () => Kri::with(['risk:id,code', 'owner:id,name'])->when($units !== null, fn ($q) => $q->whereIn('risk_id', Risk::query()->select('id')->whereIn('unit_id', $units)));
-        $base = ['title' => self::TYPES[$type] ?? $type, 'filter_label' => $this->filterLabel($params), 'org' => $user->organization?->name, 'generated_at' => now(), 'by' => $user->name, 'risks' => $risks, 'params' => $params];
+        $officeKey = $params['office'] ?? \App\Support\Offices::GROUP;
+        $multi = \App\Support\Offices::enabled();
+        if ($multi) {
+            // nama kantor setiap risiko (kolom "Kantor" di register/triwulanan)
+            $officeMap = \App\Support\Offices::map();
+            $officeNames = ['hq' => 'Kantor Pusat'] + OrgUnit::whereIn('id', array_filter(array_keys($officeMap), 'is_numeric'))->pluck('name', 'id')->mapWithKeys(fn ($n, $id) => [(string) $id => $n])->all();
+            $risks->each(fn ($r) => $r->setAttribute('office_name', $officeNames[\App\Support\Offices::officeOf($r->unit_id, $officeMap)] ?? 'Kantor Pusat'));
+        }
+        $base = ['title' => self::TYPES[$type] ?? $type, 'filter_label' => $this->filterLabel($params),
+            // multi kantor: nama kantor di kepala laporan; laporan konsolidasi memuat rekap per kantor
+            'office_label' => $multi ? \App\Support\Offices::label($officeKey) : null,
+            'offices' => $multi && $officeKey === \App\Support\Offices::GROUP && in_array($type, self::OFFICE_RECAP, true)
+                ? app(\App\Services\OfficeSummary::class)->rows($units, (int) ($params['year'] ?? now()->year), $risks->where('status', '!=', 'closed')->values()) : null, 'org' => $user->organization?->name, 'generated_at' => now(), 'by' => $user->name, 'risks' => $risks, 'params' => $params];
         return match ($type) {
             'action_plans' => $base + ['plans' => ActionPlan::with(['risk:id,code,name', 'pic:id,name', 'unit:id,name'])->whereIn('risk_id', $riskIds)->orderBy('due_date')->get()->map(fn ($p) => $p->setAttribute('status_label', $p->computedStatus()))],
             'overdue' => $base + ['plans' => ActionPlan::with(['risk:id,code,name', 'pic:id,name', 'unit:id,name'])->whereIn('risk_id', $riskIds)->whereNull('cancelled_at')->where('progress', '<', 100)->where('due_date', '<', now()->startOfDay())->orderBy('due_date')->get()
@@ -143,7 +162,7 @@ class ReportService
         $profile = $risks->map(function ($r) use ($quarter, $now, $isCurrent, $paths) {
             $t = $r->quarterTargets->firstWhere('quarter', $quarter);
             $real = $isCurrent || !$now->has($r->id) ? ['score' => $r->residual_score, 'exposure' => $r->residual_exposure] : ['score' => $now[$r->id]->residual_score, 'exposure' => $now[$r->id]->residual_exposure];
-            return ['code' => $r->code, 'name' => $r->name, 'taxonomy' => $paths->get($r->category_id)?->path ?? $r->category?->name, 'ojk_code' => $r->category?->ojk_code, 'unit' => $r->unit?->name, 'owner' => $r->owner?->name,
+            return ['code' => $r->code, 'name' => $r->name, 'taxonomy' => $paths->get($r->category_id)?->path ?? $r->category?->name, 'ojk_code' => $r->category?->ojk_code, 'unit' => $r->unit?->name, 'office' => $r->office_name, 'owner' => $r->owner?->name,
                 'inherent' => $r->inherent_score, 'inherent_exposure' => $r->inherent_exposure, 'level' => $r->residual_level, 'treatment' => $r->treatment,
                 'target' => $t?->target_score, 'target_exposure' => $t?->target_exposure, 'real' => $real['score'], 'real_exposure' => $real['exposure'],
                 'met' => $t ? $real['score'] <= $t->target_score && ($t->target_exposure === null || $real['exposure'] === null || $real['exposure'] <= $t->target_exposure) : null];
@@ -198,9 +217,11 @@ class ReportService
     public function render(string $type, string $format, User $user, array $params = []): array
     {
         $report = $this->data($type, $user, $params);
-        $file = 'manrisk-' . $type . '-' . now()->format('Ymd-His') . '.' . $format;
+        $office = $params['office'] ?? null;
+        $suffix = $office && $office !== \App\Support\Offices::GROUP ? '-' . \Illuminate\Support\Str::slug(\App\Support\Offices::label($office)) : (\App\Support\Offices::enabled() ? '-konsolidasi' : '');
+        $file = 'bprrisk-' . $type . $suffix . '-' . now()->format('Ymd-His') . '.' . $format;
         if ($format === 'xlsx') {
-            return ['content' => \Maatwebsite\Excel\Facades\Excel::raw(new \App\Exports\ReportExport($type, $report), \Maatwebsite\Excel\Excel::XLSX), 'file' => $file,
+            return ['content' => \Maatwebsite\Excel\Facades\Excel::raw(new \App\Exports\ReportWorkbook($type, $report), \Maatwebsite\Excel\Excel::XLSX), 'file' => $file,
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
         }
         $view = match ($type) {

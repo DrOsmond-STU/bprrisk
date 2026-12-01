@@ -8,9 +8,13 @@ import Pagination from '../../Components/Pagination.vue';
 import Field from '../../Components/Field.vue';
 import Pill from '../../Components/Pill.vue';
 import { fmt, toast } from '../../lib/format';
-const props = defineProps({ types: Object, formats: Object, units: Array, categories: Array, owners: Array, initial: Object, jobs: Object, schedules: Object });
+const props = defineProps({ types: Object, formats: Object, units: Array, categories: Array, owners: Array, initial: Object, jobs: Object, schedules: Object, office_units: { type: Object, default: () => ({}) } });
 const labels = usePage().props.labels;
-const sf = useForm({ type: 'kri', format: 'pdf', frequency: 'monthly', day: 1, recipients: [], unit_id: '' });
+// multi kantor: Konsolidasi / Kantor Pusat / Kantor Cabang (bawaan kantor aktif di header)
+const officeOpts = computed(() => (usePage().props.office?.options || []).map((o) => ({ id: o.key, name: o.label }))); // array: urutan kantor terjaga
+const officeLabel = (k) => officeOpts.value.find((o) => o.id === k)?.name || (k === 'group' ? 'Konsolidasi' : k);
+const unitsFor = (office) => { const ids = props.office_units?.[office]; return !office || office === 'group' || !ids ? props.units : props.units.filter((u) => ids.includes(u.id)); };
+const sf = useForm({ type: 'kri', format: 'pdf', frequency: 'monthly', day: 1, recipients: [], unit_id: '', office: usePage().props.office?.current || '' });
 const rcpt = ref('');
 watch(() => sf.type, (t) => { if (!props.formats[t].includes(sf.format)) sf.format = props.formats[t][0]; });
 watch(() => sf.frequency, (f) => { if (f === 'weekly' && sf.day > 7) sf.day = 1; });
@@ -20,8 +24,11 @@ const ym = (d) => d.toISOString().slice(0, 7);
 const init = props.initial || {};
 const split = (v) => (v ? String(v).split(',') : []);
 const blank = { unit_id: '', category_id: '', owner_id: '', objective_id: '', process_id: '', status: '', q: '', level: [], evaluation: [] };
-const form = ref({ type: props.types[init.type] ? init.type : 'register', format: 'xlsx', year: new Date().getFullYear(), quarter: Math.floor(new Date().getMonth() / 3) + 1, include_closed: false, limit: 20, period_from: ym(new Date(Date.now() - 90 * 864e5)), period_to: ym(new Date()),
+const form = ref({ office: init.office || usePage().props.office?.current || '', type: props.types[init.type] ? init.type : 'register', format: 'xlsx', year: new Date().getFullYear(), quarter: Math.floor(new Date().getMonth() / 3) + 1, include_closed: false, limit: 20, period_from: ym(new Date(Date.now() - 90 * 864e5)), period_to: ym(new Date()),
   ...blank, ...Object.fromEntries(Object.entries(init).filter(([k]) => k in blank)), level: split(init.level), evaluation: split(init.evaluation) });
+// unit yang dipilih harus berada di kantor yang dipilih
+watch(() => form.value.office, (o) => { if (form.value.unit_id && !unitsFor(o).some((u) => String(u.id) === String(form.value.unit_id))) form.value.unit_id = ''; });
+watch(() => sf.office, (o) => { if (sf.unit_id && !unitsFor(o).some((u) => String(u.id) === String(sf.unit_id))) sf.unit_id = ''; });
 const syncFormat = (t) => { if (!props.formats[t].includes(form.value.format)) form.value.format = props.formats[t][0]; };
 syncFormat(form.value.type); watch(() => form.value.type, syncFormat);
 const showFilters = ref(Object.keys(init).some((k) => k !== 'type'));
@@ -56,7 +63,8 @@ const desc = { top: '10/20 risiko prioritas dengan perlakuan dan action plan.', 
     <div class="card" style="grid-column:span 5"><div class="card-h"><h3>Buat laporan</h3></div><div class="card-b stack">
       <Field v-model="form.type" type="select" label="Jenis laporan" :options="types" empty="" required />
       <p class="hint">{{ desc[form.type] }}</p>
-      <div class="row" style="gap:8px"><Field v-model="form.format" type="select" label="Format" :options="Object.fromEntries(formats[form.type].map((f) => [f, f === 'pdf' ? 'PDF' : 'Excel (XLSX)']))" empty="" style="flex:1" /><Field v-model="form.unit_id" type="select" label="Unit (termasuk sub-unit)" :options="units" empty="Semua unit" style="flex:1" /></div>
+      <Field v-if="officeOpts.length > 1" v-model="form.office" type="select" label="Kantor" :options="officeOpts" :empty="null" :hint="form.office === 'group' ? 'Konsolidasi seluruh kantor; laporan register, eksekutif, profil, dan triwulanan memuat rekap per kantor.' : 'Hanya data kantor ini (Kantor Cabang termasuk kantor kas di bawahnya).'" />
+      <div class="row" style="gap:8px"><Field v-model="form.format" type="select" label="Format" :options="Object.fromEntries(formats[form.type].map((f) => [f, f === 'pdf' ? 'PDF' : 'Excel (XLSX)']))" empty="" style="flex:1" /><Field v-model="form.unit_id" type="select" label="Unit (termasuk sub-unit)" :options="unitsFor(form.office)" empty="Semua unit" style="flex:1" /></div>
       <div v-if="applied.length" class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="hint">Filter diterapkan:</span><span v-for="[k, l] in applied" :key="k" class="pill run">{{ l }} <button type="button" class="btn sm ghost" style="padding:0 4px" :title="`Hapus filter ${l}`" @click="clearFilter(k)">×</button></span></div>
       <button type="button" class="btn sm ghost c-indigo" style="align-self:flex-start" @click="showFilters = !showFilters"><Icon name="search" />{{ showFilters ? 'Sembunyikan filter risiko' : 'Filter risiko lainnya' }}</button>
       <template v-if="showFilters">
@@ -68,17 +76,18 @@ const desc = { top: '10/20 risiko prioritas dengan perlakuan dan action plan.', 
       <button type="button" class="btn block" :class="form.format === 'pdf' ? 'c-red' : 'c-green'" :disabled="busy" @click="generate"><Icon name="file" />{{ busy ? 'Menyusun…' : `Unduh ${form.format.toUpperCase()}` }}</button>
     </div></div>
     <div class="card" style="grid-column:span 7"><div class="card-h"><h3>Riwayat laporan</h3></div><div class="card-b flush tbl-wrap"><table class="tbl"><thead><tr><th>Waktu</th><th>Jenis</th><th>Format</th><th>Oleh</th><th>Status</th><th></th></tr></thead><tbody>
-      <tr v-for="j in jobs.data" :key="j.id"><td style="white-space:nowrap">{{ fmt.datetime(j.created_at) }}</td><td class="t-main">{{ types[j.type] || j.type }}</td><td class="mono">{{ j.format.toUpperCase() }}</td><td class="t-sub">{{ j.user?.name }}</td><td><Pill :value="j.status === 'done' ? 'done' : j.status === 'failed' ? 'rejected' : 'running'" /><div v-if="j.error" class="hint">{{ j.error }}</div></td><td><button v-if="!j.params?.schedule && formats[j.type]?.includes(j.format)" type="button" class="btn sm ghost c-blue" :disabled="busy" title="Berkas tidak disimpan di server; laporan dibuat ulang dengan parameter yang sama dari data terkini" @click="rerun(j)"><Icon name="refresh" />Buat ulang</button></td></tr>
+      <tr v-for="j in jobs.data" :key="j.id"><td style="white-space:nowrap">{{ fmt.datetime(j.created_at) }}</td><td class="t-main">{{ types[j.type] || j.type }}<div v-if="j.params?.office" class="t-sub">{{ officeLabel(j.params.office) }}</div></td><td class="mono">{{ j.format.toUpperCase() }}</td><td class="t-sub">{{ j.user?.name }}</td><td><Pill :value="j.status === 'done' ? 'done' : j.status === 'failed' ? 'rejected' : 'running'" /><div v-if="j.error" class="hint">{{ j.error }}</div></td><td><button v-if="!j.params?.schedule && formats[j.type]?.includes(j.format)" type="button" class="btn sm ghost c-blue" :disabled="busy" title="Berkas tidak disimpan di server; laporan dibuat ulang dengan parameter yang sama dari data terkini" @click="rerun(j)"><Icon name="refresh" />Buat ulang</button></td></tr>
       <tr v-if="!jobs.data.length"><td colspan="6"><div class="empty">Belum ada laporan dibuat.</div></td></tr></tbody></table></div><Pagination :data="jobs" /></div>
     <div class="card" style="grid-column:1/-1"><div class="card-h"><h3>Laporan terjadwal</h3><span class="sub">dikirim otomatis lewat email pukul 07.00 sesuai jadwal</span></div><div class="card-b stack">
       <div class="filters">
+        <Field v-if="officeOpts.length > 1" v-model="sf.office" type="select" label="Kantor" :options="officeOpts" :empty="null" />
         <Field v-model="sf.type" type="select" label="Jenis" :options="types" empty="" /><Field v-model="sf.format" type="select" label="Format" :options="Object.fromEntries(formats[sf.type].map((f) => [f, f.toUpperCase()]))" empty="" />
         <Field v-model="sf.frequency" type="select" label="Frekuensi" :options="{ monthly: 'Bulanan (tanggal)', weekly: 'Mingguan (hari ke-)' }" empty="" /><Field v-model="sf.day" type="number" :label="sf.frequency === 'weekly' ? 'Hari (1=Senin)' : 'Tanggal'" min="1" :max="sf.frequency === 'weekly' ? 7 : 28" />
         <div class="field" style="flex:1;min-width:240px"><label>Penerima (pisahkan koma)</label><input v-model="rcpt" class="inp" placeholder="direksi@contoh.go.id, umr@contoh.go.id"><span v-if="Object.keys(sf.errors).length" class="err-msg">{{ Object.values(sf.errors)[0] }}</span></div>
         <button type="button" class="btn c-green" :disabled="sf.processing" @click="saveSchedule"><Icon name="plus" />Jadwalkan</button>
       </div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Laporan</th><th>Jadwal</th><th>Penerima</th><th>Terakhir dikirim</th><th>Pembuat</th><th></th></tr></thead><tbody>
-        <tr v-for="s in schedules.data" :key="s.id"><td class="t-main">{{ types[s.type] }} <span class="mono muted">{{ s.format.toUpperCase() }}</span></td><td>{{ s.frequency === 'weekly' ? `Mingguan, hari ke-${s.day}` : `Bulanan, tanggal ${s.day}` }}</td><td class="t-sub">{{ s.recipients.join(', ') }}</td><td>{{ fmt.datetime(s.last_sent_at) }}<div v-if="s.last_error" class="err-msg">{{ s.last_error }}</div></td><td class="t-sub">{{ s.user?.name }}</td><td><ConfirmButton :href="`/reports/schedules/${s.id}`" message="Hapus jadwal laporan ini?" /></td></tr>
+        <tr v-for="s in schedules.data" :key="s.id"><td class="t-main">{{ types[s.type] }} <span class="mono muted">{{ s.format.toUpperCase() }}</span><div v-if="s.params?.office" class="t-sub">{{ officeLabel(s.params.office) }}</div></td><td>{{ s.frequency === 'weekly' ? `Mingguan, hari ke-${s.day}` : `Bulanan, tanggal ${s.day}` }}</td><td class="t-sub">{{ s.recipients.join(', ') }}</td><td>{{ fmt.datetime(s.last_sent_at) }}<div v-if="s.last_error" class="err-msg">{{ s.last_error }}</div></td><td class="t-sub">{{ s.user?.name }}</td><td><ConfirmButton :href="`/reports/schedules/${s.id}`" message="Hapus jadwal laporan ini?" /></td></tr>
         <tr v-if="!schedules.data.length"><td colspan="6"><div class="empty">Belum ada laporan terjadwal.</div></td></tr></tbody></table></div><Pagination :data="schedules" />
     </div></div>
   </div>

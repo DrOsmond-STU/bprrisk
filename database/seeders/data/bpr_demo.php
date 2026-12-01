@@ -20,8 +20,10 @@ return [
     // Batas eksposur residual per jenis risiko (Rp)
     'limits' => ['KRD' => 9000000000, 'OPR' => 4500000000, 'KPT' => 1000000000, 'LIK' => 2500000000, 'REP' => 500000000, 'STR' => 1500000000],
 
-    // [nama, kode, tipe, anak[]]
+    // [nama, kode, tipe, anak[]] — multi kantor: Kantor Pusat (induk unit kantor pusat) dan Kantor Cabang (tipe branch)
+    // beserta kantor kas di bawahnya; laporan dapat per kantor atau konsolidasi grup.
     'units' => [
+        ['Kantor Pusat', 'KP', 'organization', [
         ['Direksi', 'DIR', 'directorate', [
             ['Direktorat Bisnis', 'DBS', 'directorate', [
                 ['Divisi Kredit', 'KRD', 'division', [['Seksi Analis Kredit', 'AKR', 'unit', []], ['Seksi Penagihan & Penyelamatan Kredit', 'PPK', 'unit', []]]],
@@ -36,8 +38,10 @@ return [
         ]],
         ['Satuan Kerja Manajemen Risiko', 'SKMR', 'function', []],
         ['Satuan Kerja Audit Intern', 'SKAI', 'function', []],
+        ]],
         ['Kantor Cabang Sleman', 'KCS', 'branch', [['Kantor Kas Pasar Godean', 'KKG', 'cash_office', []]]],
         ['Kantor Cabang Bantul', 'KCB', 'branch', [['Kantor Kas Imogiri', 'KKI', 'cash_office', []]]],
+        ['Kantor Cabang Kulon Progo', 'KCK', 'branch', [['Kantor Kas Wates', 'KKW', 'cash_office', []]]],
     ],
 
     // pemilik risiko: kunci => [nama, jabatan, unit]
@@ -50,12 +54,17 @@ return [
         'kpt' => ['Dian Puspitasari', 'Kepala Satuan Kerja Kepatuhan & APU-PPT', 'Satuan Kerja Kepatuhan & APU-PPT'],
         'kcs' => ['Agus Santoso', 'Pemimpin Kantor Cabang Sleman', 'Kantor Cabang Sleman'],
         'kcb' => ['Wulan Andriani', 'Pemimpin Kantor Cabang Bantul', 'Kantor Cabang Bantul'],
+        'kck' => ['Andi Firmansyah', 'Pemimpin Kantor Cabang Kulon Progo', 'Kantor Cabang Kulon Progo'],
+        'kkg' => ['Wahyu Setiawan', 'Kepala Kantor Kas Pasar Godean', 'Kantor Kas Pasar Godean'],
+        'kki' => ['Ani Rahayu', 'Kepala Kantor Kas Imogiri', 'Kantor Kas Imogiri'],
+        'kkw' => ['Bambang Suryadi', 'Kepala Kantor Kas Wates', 'Kantor Kas Wates'],
         'dirbis' => ['Teguh Wibisono', 'Direktur Bisnis', 'Direktorat Bisnis'],
     ],
     // akun tambahan: [nama, email-lokal, peran, unit, jabatan]
     'users' => [
         ['Fajar Ramadhan', 'fajar.ramadhan', 'risk_officer', 'Kantor Cabang Sleman', 'Risk Officer KC Sleman'],
         ['Nita Kurniasih', 'nita.kurniasih', 'risk_officer', 'Kantor Cabang Bantul', 'Risk Officer KC Bantul'],
+        ['Galih Saputra', 'galih.saputra', 'risk_officer', 'Kantor Cabang Kulon Progo', 'Risk Officer KC Kulon Progo'],
         ['Rizky Hidayat', 'rizky.hidayat', 'risk_officer', 'Divisi Operasional & Teknologi Informasi', 'Staf Keamanan Informasi'],
         ['Lestari Handayani', 'lestari.handayani', 'risk_officer', 'Divisi Dana & Layanan Nasabah', 'Supervisor Layanan Nasabah'],
         ['Eko Prasetyo', 'eko.prasetyo', 'risk_admin', 'Satuan Kerja Manajemen Risiko', 'Staf SKMR'],
@@ -132,7 +141,7 @@ return [
             [['Otomasi kolektibilitas dan PPAP di core banking', 60, -3, 100, 'medium']]],
         ['R-010', 'Debitur besar di Kantor Cabang Sleman wanprestasi', 'kcs', 'Konsentrasi kredit/pembiayaan', 'SS-1', 'Pemberian & pemantauan kredit UMKM', 'satu debitur kontraktor menguasai 6% portofolio cabang dan bergantung pada proyek pemerintah daerah', 'pembayaran termin proyek tertunda sehingga angsuran macet', 'NPL cabang melonjak dan BMPK terlampaui bila restrukturisasi', 'external:financial', [3, 5], [3, 4], [2, 3], 'reduce', 'treating', 'up', '2027-01-31', ['C-03', 'C-06'], [1100, 800, 350], '2026-05-14',
             [['Pengikatan tambahan agunan dan cessie tagihan proyek', 8, -1, 100, 'critical'], ['Rencana pengurangan eksposur bertahap', 0, 3, 25, 'high']]],
-        ['R-011', 'Penurunan kualitas kredit kantor kas Pasar Godean', 'kcs', 'Kualitas aset & kredit bermasalah', 'SS-1', 'Penagihan & penyelamatan kredit', 'renovasi pasar membuat pedagang berpindah lokasi sementara', 'tunggakan kredit harian pedagang pasar meningkat', 'NPL kantor kas naik dan biaya penagihan bertambah', 'external:financial', [3, 3], [2, 3], [2, 2], 'retain', 'closed', 'down', '2026-09-30', ['C-03'], [300, 120, 80], '2026-02-18', [['Jadwal penagihan jemput bola di lokasi pasar sementara', 6, -4, 100, 'medium']]],
+        ['R-011', 'Penurunan kualitas kredit kantor kas Pasar Godean', 'kkg', 'Kualitas aset & kredit bermasalah', 'SS-1', 'Penagihan & penyelamatan kredit', 'renovasi pasar membuat pedagang berpindah lokasi sementara', 'tunggakan kredit harian pedagang pasar meningkat', 'NPL kantor kas naik dan biaya penagihan bertambah', 'external:financial', [3, 3], [2, 3], [2, 2], 'retain', 'closed', 'down', '2026-09-30', ['C-03'], [300, 120, 80], '2026-02-18', [['Jadwal penagihan jemput bola di lokasi pasar sementara', 6, -4, 100, 'medium']]],
         ['R-012', 'Data SLIK debitur tidak akurat', 'kredit', 'Kualitas aset & kredit bermasalah', 'SS-4', 'Pelaporan kepada OJK', 'input data debitur tidak divalidasi dan pemutakhiran kolektibilitas terlambat', 'informasi debitur di SLIK keliru', 'keputusan kredit lembaga lain keliru, pengaduan nasabah, dan sanksi', 'internal:technology', [3, 3], [2, 3], [1, 3], 'reduce', 'monitoring', 'down', '2026-12-31', ['C-15'], [150, 60, 30], '2026-03-02', [['Validasi otomatis data debitur sebelum unggah SLIK', 25, -2, 100, 'medium']]],
 
         // ---- Risiko Operasional ----
@@ -152,7 +161,7 @@ return [
             [['Sertifikasi manajemen risiko jenjang 1–2 untuk 12 pejabat', 60, 0, 85, 'high']]],
         ['R-020', 'Kegagalan layanan penyedia jasa TI (alih daya)', 'oti', 'Kejadian eksternal & alih daya', 'SS-5', 'Operasional TI & core banking', 'ketergantungan pada satu vendor core banking tanpa SLA yang tegas', 'vendor terlambat menangani gangguan kritis', 'downtime berkepanjangan dan biaya tambahan', 'external:third_party', [3, 4], [3, 3], [2, 3], 'share', 'monitoring', 'flat', '2027-02-28', ['C-10'], [400, 250, 120], '2026-02-20',
             [['Amandemen kontrak dengan SLA, penalti, dan hak audit', 0, -2, 100, 'high']]],
-        ['R-021', 'Banjir di Kantor Kas Imogiri', 'kcb', 'Kejadian eksternal & alih daya', 'SS-5', 'Operasional kas & teller', 'lokasi kantor kas berada di dataran rendah dekat sungai', 'banjir merendam kantor kas dan arsip', 'layanan terhenti, kerusakan aset dan dokumen', 'external:infrastructure', [2, 4], [2, 3], [1, 3], 'share', 'monitoring', 'flat', '2026-12-31', [], [150, 60, 30], '2026-03-10',
+        ['R-021', 'Banjir di Kantor Kas Imogiri', 'kki', 'Kejadian eksternal & alih daya', 'SS-5', 'Operasional kas & teller', 'lokasi kantor kas berada di dataran rendah dekat sungai', 'banjir merendam kantor kas dan arsip', 'layanan terhenti, kerusakan aset dan dokumen', 'external:infrastructure', [2, 4], [2, 3], [1, 3], 'share', 'monitoring', 'flat', '2026-12-31', [], [150, 60, 30], '2026-03-10',
             [['Asuransi aset dan pemindahan arsip ke lantai dua', 18, -5, 100, 'medium']]],
         ['R-022', 'Kesalahan proses transfer dan kliring', 'oti', 'Proses & prosedur', 'SS-5', 'Operasional kas & teller', 'input manual nomor rekening tujuan tanpa validasi nama', 'dana ditransfer ke rekening yang salah', 'kerugian pengembalian dana dan pengaduan', 'internal:process', [3, 3], [2, 3], [2, 2], 'reduce', 'monitoring', 'down', '2026-12-31', ['C-08'], [120, 50, 20], '2026-04-15',
             [['Validasi nama rekening tujuan (account inquiry) sebelum transfer', 15, -2, 100, 'medium']]],
@@ -194,6 +203,17 @@ return [
         ['R-043', 'Persaingan dengan fintech lending dan bank digital', 'dirbis', 'Persaingan & posisi bisnis', 'SS-5', 'Perencanaan & pemantauan RBB', 'proses kredit BPR lebih lama dan belum ada pengajuan daring', 'nasabah UMKM muda beralih ke pinjaman daring', 'pangsa pasar menurun', 'external:technology', [4, 3], [3, 3], [2, 3], 'reduce', 'treating', 'flat', '2027-06-30', ['C-22'], [500, 350, 150], '2026-02-16',
             [['Pengajuan kredit daring melalui mobile banking', 150, 6, 15, 'high']], 'tabungan_digital'],
         ['R-044', 'Penurunan profitabilitas (BOPO meningkat)', 'keu', 'Pencapaian RBB', 'SS-3', 'Perencanaan & pemantauan RBB', 'biaya dana naik dan pembentukan PPAP bertambah', 'BOPO melampaui 85% dan ROA di bawah 2%', 'kemampuan memupuk modal melemah', 'internal:financial', [3, 4], [3, 3], [2, 3], 'reduce', 'pending', 'up', '2027-03-31', ['C-22'], [600, 400, 200], '2026-10-28', [['Program efisiensi biaya non-bunga 8%', 0, 2, 20, 'high']]],
+        // ---- risiko kantor cabang & kantor kas (multi kantor) ----
+        ['R-045', 'Kualitas kredit ekspansi wilayah sekitar bandara YIA', 'kck', 'Kualitas aset & kredit bermasalah', 'SS-1', 'Pemberian & pemantauan kredit UMKM', 'cabang baru mengejar target penyaluran di pasar yang belum dikenal; data historis debitur terbatas', 'kredit usaha penunjang bandara (kos, kuliner, transportasi) menunggak setelah lalu lintas penumpang menurun', 'NPL cabang naik dan PPAP bertambah', 'external:financial', [4, 4], [4, 4], [2, 3], 'reduce', 'treating', 'up', '2027-03-31', ['C-01', 'C-03'], [1400, 1100, 450], '2026-04-20', [['Plafon awal dibatasi Rp50 juta per debitur baru selama 12 bulan', 0, -2, 100, 'high'], ['Survei pasar dan pemetaan sektor usaha sekitar YIA', 12, 1, 60, 'high']]],
+        ['R-046', 'Kesiapan SDM dan SOP cabang baru Kulon Progo', 'kck', 'Sumber daya manusia', 'SS-5', 'Operasional kas & teller', 'sebagian besar pegawai cabang baru direkrut dalam 6 bulan terakhir dan belum bersertifikat', 'kesalahan proses pembukaan rekening dan pencairan kredit', 'temuan audit, keluhan nasabah, dan potensi kerugian operasional', 'internal:people', [3, 3], [3, 3], [2, 2], 'reduce', 'treating', 'flat', '2026-12-31', ['C-08', 'C-20'], [250, 180, 80], '2026-05-06', [['Pendampingan (buddy) pegawai senior dari Kantor Pusat selama 3 bulan', 15, -1, 100, 'medium'], ['Sertifikasi manajemen risiko jenjang 1 untuk seluruh pejabat cabang', 40, 2, 35, 'medium']]],
+        ['R-047', 'Persaingan KUR bank umum di Wates', 'kck', 'Persaingan & posisi bisnis', 'SS-1', 'Perencanaan & pemantauan RBB', 'bank umum menawarkan KUR berbunga rendah dan proses digital', 'target penyaluran kredit cabang tidak tercapai', 'pencapaian RBB cabang di bawah 80%', 'external:financial', [3, 3], [3, 3], [2, 3], 'reduce', 'monitoring', 'up', '2027-06-30', ['C-22'], [400, 350, 200], '2026-07-15', [['Program kemitraan dengan koperasi tani dan BUMDes', 20, 3, 15, 'medium']]],
+        ['R-048', 'CDD nasabah baru cabang tidak lengkap', 'kck', 'APU-PPT', 'SS-4', 'Pembukaan rekening & CDD', 'volume pembukaan rekening tinggi saat promosi pembukaan cabang', 'data profil dan sumber dana nasabah tidak dimutakhirkan', 'sanksi OJK dan risiko pencucian uang', 'internal:regulation', [3, 4], [2, 4], [1, 3], 'reduce', 'treating', 'down', '2026-12-31', ['C-13', 'C-14'], [150, 90, 40], '2026-06-12', [['Pemutakhiran CDD 1.200 rekening promosi', 6, -1, 85, 'high']]],
+        ['R-049', 'Antrean dan keluhan layanan Kantor Kas Wates', 'kkw', 'Pengaduan nasabah', 'SS-5', 'Penanganan pengaduan', 'hanya satu teller dan satu customer service saat hari pasar', 'antrean lebih dari 45 menit dan keluhan di media sosial', 'reputasi kantor kas menurun dan nasabah berpindah', 'external:people', [3, 2], [2, 2], [2, 1], 'reduce', 'monitoring', 'down', '2026-12-31', ['C-18'], [60, 30, 15], '2026-08-04', [['Teller tambahan pada hari pasar (Pon & Kliwon)', 4, -2, 100, 'low']]],
+        ['R-050', 'Kas keliling dan setoran pedagang Pasar Godean', 'kkg', 'Fraud', 'SS-3', 'Operasional kas & teller', 'petugas kas keliling menerima setoran tunai di pasar tanpa bukti cetak real-time', 'setoran pedagang tidak dibukukan pada hari yang sama', 'selisih kas, klaim nasabah, dan indikasi fraud', 'internal:people', [3, 4], [2, 3], [1, 3], 'reduce', 'treating', 'flat', '2027-01-31', ['C-07', 'C-20'], [180, 70, 30], '2026-05-22', [['Perangkat EDC/mobile collection dengan bukti setor otomatis', 45, 2, 50, 'high']]],
+        ['R-051', 'Konsentrasi deposan besar KC Sleman', 'kcs', 'Konsentrasi deposan', 'SS-2', 'Pengelolaan likuiditas', 'tiga deposan institusi menguasai 31% DPK cabang', 'penarikan serentak saat jatuh tempo deposito', 'cash ratio cabang turun dan bergantung pada dana Kantor Pusat', 'external:financial', [3, 3], [3, 3], [2, 2], 'reduce', 'treating', 'up', '2027-03-31', ['C-16', 'C-17'], [700, 550, 300], '2026-09-09', [['Diversifikasi dana: tabungan pedagang & payroll UMKM', 10, 4, 20, 'medium']]],
+        ['R-052', 'Kredit klaster pertanian gagal panen di Bantul', 'kcb', 'Konsentrasi kredit/pembiayaan', 'SS-1', 'Pemberian & pemantauan kredit UMKM', 'anomali cuaca dan serangan hama wereng pada musim tanam II', 'angsuran kelompok tani tertunda serentak', 'NPL cabang naik dan restrukturisasi massal', 'external:financial', [3, 4], [3, 3], [2, 2], 'share', 'treating', 'up', '2027-02-28', ['C-03', 'C-06'], [900, 520, 260], '2026-08-26', [['Klaim asuransi usaha tani untuk lahan puso', 0, 1, 60, 'high'], ['Penjadwalan ulang angsuran sesuai siklus panen', 0, -1, 100, 'high']], 'klaster_tani'],
+        ['R-053', 'Keamanan fisik khasanah Kantor Kas Imogiri', 'kki', 'Kejadian eksternal & alih daya', 'SS-5', 'Operasional kas & teller', 'CCTV dan alarm belum terhubung ke pusat pemantauan', 'pencurian atau perampokan di luar jam operasional', 'kehilangan kas dan aset, cedera pegawai', 'external:infrastructure', [2, 4], [2, 3], [1, 3], 'share', 'monitoring', 'flat', '2026-12-31', ['C-07'], [120, 60, 30], '2026-03-30', [['Integrasi alarm & CCTV ke ruang kendali Kantor Pusat', 22, -1, 100, 'medium']]],
+        ['R-054', 'Biaya operasional cabang Kulon Progo di atas anggaran', 'kck', 'Pencapaian RBB', 'SS-3', 'Perencanaan & pemantauan RBB', 'biaya sewa, promosi, dan rekrutmen cabang baru melebihi rencana', 'BOPO cabang di atas 110% hingga akhir tahun', 'menekan profitabilitas konsolidasi', 'internal:financial', [3, 3], [3, 3], [2, 2], 'reduce', 'pending', 'up', '2027-06-30', ['C-22'], [300, 260, 120], '2026-10-30', [['Rencana break-even cabang 24 bulan dan pemantauan BOPO bulanan', 0, 2, 10, 'medium']]],
     ],
 
     // KRI: [nama, satuan, risiko, ambang waspada, ambang kritis, desimal, 12 nilai bulanan (lama→baru)]
@@ -215,6 +235,13 @@ return [
         ['Pencapaian penyaluran kredit vs RBB', '%', 'R-042', 90, 80, 1, [101.2, 99.5, 98.1, 97.0, 95.8, 94.2, 93.5, 92.4, 91.0, 90.3, 89.2, 88.6]],
         ['Turnover account officer (tahunan)', '%', 'R-018', 15, 20, 1, [10.5, 11.0, 11.2, 12.0, 12.4, 13.1, 13.8, 14.6, 15.2, 15.9, 16.4, 17.0]],
         ['Penyediaan dana kepada pihak terkait terhadap modal', '%', 'R-005', 8, 10, 1, [5.2, 5.3, 5.1, 5.6, 5.8, 5.7, 6.0, 6.1, 6.0, 6.2, 6.3, 6.1]],
+        // KRI kantor cabang & kantor kas
+        ['NPL KC Sleman', '%', 'R-010', 5, 7, 1, [4.1, 4.2, 4.4, 4.6, 4.8, 5.0, 5.2, 5.5, 5.6, 5.8, 5.9, 6.1]],
+        ['NPL KC Bantul', '%', 'R-052', 5, 7, 1, [3.2, 3.1, 3.3, 3.4, 3.3, 3.6, 3.9, 4.2, 4.6, 4.9, 5.1, 5.3]],
+        ['NPL KC Kulon Progo', '%', 'R-045', 4, 6, 1, [0.0, 0.4, 0.9, 1.3, 1.8, 2.4, 3.1, 3.8, 4.6, 5.4, 6.0, 6.4]],
+        ['Cash ratio KC Sleman', '%', 'R-051', 12, 10, 1, [14.8, 14.6, 14.1, 13.9, 13.5, 13.2, 12.9, 12.6, 12.4, 12.1, 11.8, 11.6]],
+        ['Selisih kas kantor kas (kejadian per bulan)', 'kejadian', 'R-050', 1, 3, 0, [0, 1, 0, 2, 1, 0, 1, 0, 0, 1, 0, 0]],
+        ['Rekening CDD belum lengkap KC Kulon Progo', 'rekening', 'R-048', 150, 300, 0, [0, 0, 0, 0, 0, 210, 640, 1180, 820, 540, 260, 180]],
     ],
 
     // [kode, tanggal, lokasi, risiko, judul, kronologi, penyebab, dampak, kerugian (juta), respons, tindakan korektif, status]
@@ -229,6 +256,11 @@ return [
         ['INC-2026-008', '2026-10-22', 'Satuan Kerja Kepatuhan', 'R-028', 'Transaksi tunai berulang di bawah ambang tidak terdeteksi', 'Pemeriksaan SKAI menemukan pola setoran tunai Rp95–99 juta berulang oleh satu nasabah selama 3 minggu.', 'Parameter red flag structuring belum ada.', 'Keterlambatan laporan TKM ke PPATK.', 0, 'Laporan TKM disampaikan, EDD nasabah.', 'Penambahan skenario structuring di aplikasi APU-PPT.', 'investigating'],
         ['INC-2026-009', '2026-11-18', 'Kantor Pusat', 'R-034', 'Penarikan deposito Rp4,2 miliar oleh dua deposan inti', 'Dua deposan inti mencairkan deposito sebelum jatuh tempo untuk dipindahkan ke bank dengan bunga lebih tinggi.', 'Konsentrasi deposan dan selisih bunga pasar.', 'Cash ratio turun ke 9,8%; bank menarik penempatan antarbank.', 0, 'Penarikan dana penempatan dan aktivasi contingency funding plan.', 'Program diversifikasi pendanaan ritel.', 'reported'],
         ['INC-2026-010', '2026-04-03', 'Kantor Cabang Sleman', 'R-022', 'Transfer ke rekening yang salah Rp7,5 juta', 'Petugas salah mengetik satu digit nomor rekening tujuan.', 'Belum ada validasi nama rekening tujuan.', 'Dana berhasil ditarik kembali setelah 5 hari.', 0.5, 'Koordinasi dengan bank penerima.', 'Account inquiry wajib sebelum transfer.', 'closed'],
+        // insiden kantor cabang & kantor kas
+        ['INC-2026-011', '2026-09-23', 'Kantor Kas Pasar Godean', 'R-050', 'Setoran pedagang Rp6,2 juta belum dibukukan', 'Pedagang mengklaim setoran dua hari tidak tercatat di buku tabungan. Petugas kas keliling menyimpan setoran di tas hingga keesokan hari.', 'Setoran tunai di pasar tanpa bukti setor elektronik dan penyetoran ke kantor kas tertunda.', 'Klaim nasabah Rp6,2 juta diganti bank; petugas mendapat SP2.', 6.2, 'Penggantian dana nasabah dan pemeriksaan seluruh setoran keliling satu bulan terakhir.', 'Setoran keliling wajib dibukukan di hari yang sama; uji coba perangkat mobile collection.', 'closed'],
+        ['INC-2026-012', '2026-10-14', 'Kantor Cabang Kulon Progo', 'R-048', 'Temuan SKAI: 214 rekening tanpa profil sumber dana', 'Audit intern cabang menemukan rekening yang dibuka saat promosi pembukaan cabang tanpa profil pekerjaan dan sumber dana.', 'Target pembukaan rekening promosi tinggi dan checklist CDD tidak diverifikasi supervisor.', 'Potensi sanksi administratif OJK; belum ada kerugian finansial.', 0, 'Pembekuan sementara transaksi di atas Rp10 juta untuk rekening terkait sampai CDD dilengkapi.', 'Verifikasi supervisor atas setiap pembukaan rekening dan pemutakhiran CDD massal.', 'corrective'],
+        ['INC-2026-013', '2026-11-05', 'Kantor Kas Wates', 'R-049', 'Antrean 70 menit dan unggahan viral di media sosial', 'Pada hari pasar Kliwon antrean nasabah mencapai 70 menit karena satu teller sakit; video antrean diunggah dan dibagikan luas.', 'Tidak ada teller cadangan untuk kantor kas pada hari pasar.', 'Sentimen negatif di media sosial; 9 pengaduan tertulis.', 0, 'Klarifikasi di media sosial dan penambahan teller dari KC Kulon Progo.', 'Jadwal teller tambahan pada hari pasar dan antrean nomor via WhatsApp.', 'closed'],
+        ['INC-2026-014', '2026-11-20', 'Kantor Cabang Sleman', 'R-051', 'Penarikan deposito institusi Rp4,5 miliar sebelum jatuh tempo', 'Satu deposan institusi menarik deposito sebelum jatuh tempo untuk kebutuhan proyek; cash ratio cabang turun ke 10,8% pada hari itu.', 'Konsentrasi DPK cabang pada tiga deposan besar.', 'Cabang memakai fasilitas dana Kantor Pusat Rp2 miliar selama 3 hari; biaya dana tambahan Rp1,1 juta.', 1.1, 'Penyediaan likuiditas dari Kantor Pusat sesuai Contingency Funding Plan.', 'Batas konsentrasi deposan cabang 25% dan pemberitahuan penarikan besar H-3.', 'investigating'],
     ],
     // [tahun, risiko, peristiwa, kerugian (juta), jenis risiko]
     'losses' => [
@@ -385,9 +417,14 @@ return [
         ['Progres mitigasi per unit', 'action plan terlambat per unit dan progres rata-rata action plan per unit', false],
     ],
     // jadwal laporan: [peran pemilik, jenis, format, frekuensi, hari, penerima]
+    // [peran, jenis, format, frekuensi, hari, penerima, kantor (group = konsolidasi, hq = Kantor Pusat, atau nama Kantor Cabang)]
     'schedules' => [
-        ['risk_manager', 'executive', 'pdf', 'monthly', 5, ['direksi@bpr-demo.id', 'komisaris@bpr-demo.id']],
-        ['risk_manager', 'kri', 'xlsx', 'weekly', 1, ['skmr@bpr-demo.id']],
-        ['risk_manager', 'quarterly', 'pdf', 'monthly', 10, ['komite.pemantau@bpr-demo.id']],
+        ['risk_manager', 'executive', 'pdf', 'monthly', 5, ['direksi@bpr-demo.id', 'komisaris@bpr-demo.id'], 'group'],
+        ['risk_manager', 'kri', 'xlsx', 'weekly', 1, ['skmr@bpr-demo.id'], 'group'],
+        ['risk_manager', 'quarterly', 'pdf', 'monthly', 10, ['komite.pemantau@bpr-demo.id'], 'group'],
+        ['risk_manager', 'register', 'xlsx', 'monthly', 3, ['pinca.sleman@bpr-demo.id'], 'Kantor Cabang Sleman'],
+        ['risk_manager', 'register', 'xlsx', 'monthly', 3, ['pinca.bantul@bpr-demo.id'], 'Kantor Cabang Bantul'],
+        ['risk_manager', 'executive', 'pdf', 'monthly', 3, ['pinca.kulonprogo@bpr-demo.id'], 'Kantor Cabang Kulon Progo'],
+        ['risk_manager', 'action_plans', 'xlsx', 'weekly', 5, ['kadiv@bpr-demo.id'], 'hq'],
     ],
 ];

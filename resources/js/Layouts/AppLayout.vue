@@ -35,6 +35,9 @@ const badgeFor = (name) => (name === 'approvals.index' ? badges.value.approvals 
 
 const toggleTheme = () => { const r = document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.dataset.theme = cur === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('mr-theme', r.dataset.theme); } catch (e) { /* */ } };
 const logout = () => router.post('/logout');
+// multi kantor: Konsolidasi / Kantor Pusat / Kantor Cabang
+const office = computed(() => page.props.office);
+const setOffice = (e) => router.put('/office', { office: e.target.value }, { preserveScroll: true });
 const openAi = () => window.dispatchEvent(new Event('mr:ai-open'));
 const search = () => { if (q.value.trim()) router.get('/risks', { q: q.value.trim() }); };
 watch(() => page.props.flash, (f) => { if (f?.success) toast(f.success, 'ok'); if (f?.error) toast(f.error, 'bad'); if (f?.warning) toast(f.warning, 'warn'); }, { deep: true, immediate: true });
@@ -60,6 +63,11 @@ router.on('navigate', () => { navOpen.value = false; menuOpen.value = false; });
         <nav class="crumbs" aria-label="Breadcrumb"><ol><li>{{ crumb.group }}</li><li aria-current="page">{{ crumb.label }}</li></ol><h6>{{ crumb.label }}</h6></nav>
         <form class="search" role="search" @submit.prevent="search"><span class="muted"><Icon name="search" /></span><input v-model="q" type="search" placeholder="Cari risiko (kode/nama)…" aria-label="Pencarian risiko"></form>
         <div class="top-ctx">
+          <label v-if="office?.options?.length > 1" class="office-sel" title="Kantor yang ditampilkan: berlaku untuk dashboard, register, peta & evaluasi risiko, KRI, insiden, action plan, kontrol, dan laporan. Profil Risiko OJK selalu tingkat bank (konsolidasi).">
+            <Icon name="building" /><span class="sr-only">Kantor</span>
+            <select :value="office.current" aria-label="Pilih kantor" @change="setOffice"><option v-for="o in office.options" :key="o.key" :value="o.key">{{ o.label }}</option></select>
+          </label>
+          <span v-else-if="office?.options?.length === 1" class="office-sel solo" :title="`Data kantor ${office.label}`"><Icon name="building" />{{ office.label }}</span>
           <button class="icon-btn c-indigo" aria-label="Ganti tema terang/gelap" @click="toggleTheme"><Icon name="moon" /></button>
           <Link class="icon-btn c-orange" :href="badges.alerts ? '/alerts?unread=1' : '/alerts'" aria-label="Peringatan dini"><Icon name="bell" /><span v-if="badges.alerts" class="dot">{{ badges.alerts }}</span></Link>
           <template v-if="user?.role !== 'auditor'">

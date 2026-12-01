@@ -32,6 +32,7 @@ await step('sasaran: tambah/ubah/hapus', async () => { await go('/organization/o
   await row('Sasaran uji E2E').locator('button:has-text("Ubah")').click(); await fill('Indikator kinerja', 'IK uji'); await save(); await toast(/diperbarui/); await row('Sasaran uji E2E').locator('.btn.danger').click(); await toast(/dihapus/); });
 await step('program: tambah/hapus', async () => { await page.click('.tabs button:has-text("Program")'); await page.click('.page-h button:has-text("Tambah")'); await fill('Nama program', 'Program E2E'); await save(); await toast(/ditambahkan/); await row('Program E2E').locator('.btn.danger').click(); await toast(/dihapus/); });
 await step('proses: tambah/ubah/hapus', async () => { await page.click('.tabs button:has-text("Proses bisnis")'); await page.click('.page-h button:has-text("Tambah")'); await fill('Nama proses bisnis', 'Proses E2E'); await save(); await toast(/ditambahkan/);
+  for (let i = 0; i < 5 && !(await row('Proses E2E').count()); i++) await page.locator('.pager button[aria-label="Halaman berikutnya"]').click();
   await row('Proses E2E').locator('button:has-text("Ubah")').click(); await fill('Deskripsi', 'uji'); await save(); await toast(/diperbarui/); await row('Proses E2E').locator('.btn.danger').click(); await toast(/dihapus/); });
 
 // ---- Konteks

@@ -6,4 +6,8 @@
 @endforeach
 </tbody></table>
 <p class="meta">{{ $risks->count() }} risiko.</p>
+@if(!empty($offices))
+<h2>Rekap per kantor (konsolidasi grup)</h2>
+@include('reports._offices')
+@endif
 @endsection

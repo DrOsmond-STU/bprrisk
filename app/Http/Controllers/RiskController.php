@@ -31,7 +31,7 @@ class RiskController extends Controller
         return Inertia::render('Risks/Index', [
             'risks' => $q->paginate($f['per_page'] ?? 20)->withQueryString(),
             'filters' => (object) $f,
-            'units' => $this->unitOptions(),
+            'units' => $this->unitOptions(false, true),
             'categories' => RiskCategory::tree()->map(fn ($c) => ['id' => $c->id, 'name' => str_repeat('— ', $c->depth - 1) . $c->name])->values(),
             'owners' => $this->userOptions(),
             'objectives' => Objective::orderBy('sort')->get(['id', 'code', 'name']),
@@ -56,7 +56,7 @@ class RiskController extends Controller
             'sort' => ['nullable', Rule::in(['code', 'name', 'residual_score', 'inherent_score', 'updated_at', 'due_date'])], 'dir' => ['nullable', Rule::in(['asc', 'desc'])],
             'per_page' => ['nullable', 'integer', 'between:10,100'],
         ]);
-        $q = $this->scopeUnits(Risk::query());
+        $q = $this->scopeOffice($this->scopeUnits(Risk::query())); // kantor aktif (header) ∩ cakupan unit pengguna
         if (!empty($f['q'])) {
             $term = '%' . addcslashes($f['q'], '%_\\') . '%';
             $q->where(fn ($w) => $w->where('code', 'like', $term)->orWhere('name', 'like', $term)->orWhere('event', 'like', $term)->orWhere('cause', 'like', $term)->orWhere('impact', 'like', $term));

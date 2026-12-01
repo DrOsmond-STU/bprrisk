@@ -19,7 +19,7 @@ class IncidentController extends Controller
         $this->authorize('viewAny', Incident::class);
         $f = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'status' => ['nullable', Rule::in([...array_keys(config('manrisk.incident_statuses')), 'open'])], 'year' => ['nullable', 'integer'],
             'risk_id' => ['nullable', 'integer'], 'unit_id' => ['nullable', 'integer']]);
-        $q = $this->scopeUnits(Incident::query())->with(['risk:id,code,name', 'unit:id,name', 'reporter:id,name']);
+        $q = $this->scopeOffice($this->scopeUnits(Incident::query()))->with(['risk:id,code,name', 'unit:id,name', 'reporter:id,name']);
         if (!empty($f['q'])) {
             $q->where(fn ($w) => $w->where('code', 'like', "%{$f['q']}%")->orWhere('title', 'like', "%{$f['q']}%"));
         }
@@ -37,14 +37,14 @@ class IncidentController extends Controller
             $q->whereIn('unit_id', $unit ? $unit->descendantIds() : [0]); // termasuk sub-unit
         }
         $incidents = $q->orderByDesc('occurred_at')->paginate(20)->withQueryString();
-        $all = $this->scopeUnits(Incident::query())->get(['id', 'status', 'loss_amount', 'occurred_at']);
+        $all = $this->scopeOffice($this->scopeUnits(Incident::query()))->get(['id', 'status', 'loss_amount', 'occurred_at']);
         return Inertia::render('Incidents/Index', [
             'incidents' => $incidents,
             'filters' => (object) $f,
             'filter_risk' => !empty($f['risk_id']) ? \App\Models\Risk::find($f['risk_id'])?->only('id', 'code', 'name') : null,
             'stats' => ['total' => $all->count(), 'open' => $all->where('status', '!=', 'closed')->count(), 'loss_ytd' => (float) $all->filter(fn ($i) => $i->occurred_at->year === now()->year)->sum('loss_amount'), 'by_status' => $all->countBy('status')],
             'risks' => $this->riskOptions(),
-            'units' => $this->unitOptions(),
+            'units' => $this->unitOptions(false, true),
             'can' => ['write' => $request->user()->can('create', Incident::class), 'delete' => $request->user()->can('delete', new Incident())],
         ]);
     }
@@ -151,7 +151,9 @@ class IncidentController extends Controller
         $this->authorize('viewAny', LossEvent::class);
         $ids = $request->user()->accessibleUnitIds();
         // pengguna bercakupan unit hanya melihat kerugian dari insiden unitnya
+        $officeUnits = \App\Support\Offices::currentUnitIds();
         $losses = LossEvent::with(['category:id,name', 'incident:id,code,risk_id', 'incident.risk:id,code'])->when($ids !== null, fn ($q) => $q->whereHas('incident', fn ($i) => $i->whereIn('unit_id', $ids)))
+            ->when($officeUnits !== null, fn ($q) => $q->whereHas('incident', fn ($i) => $i->whereIn('unit_id', $officeUnits)))
             ->orderByDesc('year')->orderByDesc('amount')->get();
         return Inertia::render('Incidents/Losses', [
             'losses' => $this->paginateCollection($losses, 25),
