@@ -19,7 +19,7 @@ const fill = async (page, label, val) => { await (await root(page)).locator(`.fi
 const officer = await mk(); await login(officer, 'officer@manrisk.id');
 await officer.goto(`${BASE}/risks/create`);
 await fill(officer, 'Nama risiko', `${NAME} data pelanggan`);
-await selFirst(officer, 'Unit kerja pemilik'); await selFirst(officer, 'Risk owner'); await selFirst(officer, 'Kategori (taksonomi)', 2);
+await selFirst(officer, 'Unit kerja pemilik'); await selFirst(officer, 'Risk owner'); await selFirst(officer, 'Kategori (taksonomi T1 › T2 › T3)', 2);
 await fill(officer, 'Penyebab (karena…)', 'akses basis data tidak dibatasi'); await fill(officer, 'Peristiwa risiko (dapat terjadi…)', 'kebocoran data pelanggan'); await fill(officer, 'Dampak (sehingga menyebabkan…)', 'sanksi regulator dan reputasi');
 await officer.click('text=Berikutnya ›');
 await officer.locator('.card:has-text("Inheren") .hm .cell').nth(4).click(); // L5 I5

@@ -5,7 +5,7 @@
   $lvls = array_reverse($level_labels, true);
   $planLabels = ['done' => 'Selesai', 'running' => 'Berjalan', 'overdue' => 'Terlambat', 'verify' => 'Menunggu verifikasi', 'todo' => 'Belum mulai', 'cancelled' => 'Dibatalkan'];
 @endphp
-<div class="meta">Periode: {{ $period_start->translatedFormat('d F Y') }} – {{ $period_end->translatedFormat('d F Y') }}@if($intensity) · Klasifikasi intensitas risiko: <b>{{ $intensity }}</b>@endif @if(!empty($settings['parent_entity'])) · BUMN induk: {{ $settings['parent_entity'] }}@endif</div>
+<div class="meta">Periode: {{ $period_start->translatedFormat('d F Y') }} – {{ $period_end->translatedFormat('d F Y') }}· {{ $bank_label }}@if(!empty($settings['modal_inti'])) · modal inti {{ $rp($settings['modal_inti']) }}@endif</div>
 
 <h2>1. Strategi risiko dan selera risiko</h2>
 <table>
@@ -34,7 +34,7 @@
 <h2>4. Realisasi risiko residual terhadap target triwulan {{ $quarter }}</h2>
 <table><thead><tr><th>Kode</th><th>Risiko</th><th>Taksonomi</th><th>Pemilik</th><th class="num">Inheren</th><th class="num">Eksposur inheren</th><th class="num">Target TW{{ $quarter }}</th><th class="num">Target eksposur</th><th class="num">Realisasi</th><th class="num">Realisasi eksposur</th><th>Level</th><th>Capaian</th></tr></thead><tbody>
 @forelse($profile as $p)
-<tr><td>{{ $p['code'] }}</td><td>{{ $p['name'] }}</td><td>{{ $p['taxonomy'] }}@if($p['bumn_code'])<br><span style="color:#526883">{{ $p['bumn_code'] }}</span>@endif</td><td>{{ $p['owner'] }}</td><td class="num">{{ $p['inherent'] }}</td><td class="num">{{ $rp($p['inherent_exposure']) }}</td><td class="num">{{ $p['target'] ?? '—' }}</td><td class="num">{{ $rp($p['target_exposure']) }}</td><td class="num"><b>{{ $p['real'] }}</b></td><td class="num">{{ $rp($p['real_exposure']) }}</td><td><span class="lv {{ $p['level'] }}">{{ $level_labels[$p['level']] ?? $p['level'] }}</span></td><td>{{ $p['met'] === null ? 'Target belum ditetapkan' : ($p['met'] ? 'Tercapai' : 'Belum tercapai') }}</td></tr>
+<tr><td>{{ $p['code'] }}</td><td>{{ $p['name'] }}</td><td>{{ $p['taxonomy'] }}@if($p['ojk_code'])<br><span style="color:#526883">{{ $p['ojk_code'] }}</span>@endif</td><td>{{ $p['owner'] }}</td><td class="num">{{ $p['inherent'] }}</td><td class="num">{{ $rp($p['inherent_exposure']) }}</td><td class="num">{{ $p['target'] ?? '—' }}</td><td class="num">{{ $rp($p['target_exposure']) }}</td><td class="num"><b>{{ $p['real'] }}</b></td><td class="num">{{ $rp($p['real_exposure']) }}</td><td><span class="lv {{ $p['level'] }}">{{ $level_labels[$p['level']] ?? $p['level'] }}</span></td><td>{{ $p['met'] === null ? 'Target belum ditetapkan' : ($p['met'] ? 'Tercapai' : 'Belum tercapai') }}</td></tr>
 @empty
 <tr><td colspan="12">Tidak ada risiko aktif.</td></tr>
 @endforelse
@@ -42,8 +42,8 @@
 
 <h2>5. Pemakaian risk limit per taksonomi</h2>
 @if($limits->count())
-<table><thead><tr><th>Taksonomi</th><th>Kode BUMN</th><th class="num">Risiko</th><th class="num">Eksposur residual</th><th class="num">Risk limit</th><th class="num">Pemakaian</th><th>Status</th></tr></thead><tbody>
-@foreach($limits as $c)<tr><td style="padding-left:{{ 5 + ($c['depth'] - 1) * 12 }}px">{{ $c['name'] }}</td><td>{{ $c['bumn_code'] ?? '—' }}</td><td class="num">{{ $c['n'] }}</td><td class="num">{{ $rp($c['exposure']) }}</td><td class="num">{{ $rp($c['limit']) }}</td><td class="num">{{ $c['pct'] !== null ? $c['pct'] . '%' : '—' }}</td><td>{{ ['ok' => 'Dalam limit', 'near' => 'Mendekati limit', 'breach' => 'Melampaui limit', 'none' => 'Limit belum ditetapkan'][$c['status']] }}</td></tr>@endforeach
+<table><thead><tr><th>Taksonomi</th><th>Kode OJK</th><th class="num">Risiko</th><th class="num">Eksposur residual</th><th class="num">Risk limit</th><th class="num">Pemakaian</th><th>Status</th></tr></thead><tbody>
+@foreach($limits as $c)<tr><td style="padding-left:{{ 5 + ($c['depth'] - 1) * 12 }}px">{{ $c['name'] }}</td><td>{{ $c['ojk_code'] ?? '—' }}</td><td class="num">{{ $c['n'] }}</td><td class="num">{{ $rp($c['exposure']) }}</td><td class="num">{{ $rp($c['limit']) }}</td><td class="num">{{ $c['pct'] !== null ? $c['pct'] . '%' : '—' }}</td><td>{{ ['ok' => 'Dalam limit', 'near' => 'Mendekati limit', 'breach' => 'Melampaui limit', 'none' => 'Limit belum ditetapkan'][$c['status']] }}</td></tr>@endforeach
 </tbody></table>
 @else
 <p>Eksposur risiko dan risk limit belum diisi.</p>
@@ -76,5 +76,5 @@
 @empty<tr><td colspan="6">Tidak ada kerugian tercatat dalam triwulan ini.</td></tr>@endforelse
 @if($losses->count())<tr><th colspan="5">Total kerugian</th><th class="num">{{ $rp($loss_total) }}</th></tr>@endif
 </tbody></table>
-<p style="color:#526883;font-size:8.5px">Disusun mengikuti Peraturan Menteri BUMN Nomor PER-2/MBU/03/2023 tentang Pedoman Tata Kelola dan Kegiatan Korporasi Signifikan BUMN. Sesuaikan format akhir dengan petunjuk teknis pelaporan manajemen risiko yang berlaku.</p>
+<p style="color:#526883;font-size:8.5px">Laporan pemantauan internal sebagai bagian dari pengawasan aktif Direksi dan Dewan Komisaris sesuai {{ $regulation['code'] }} tentang {{ $regulation['title'] }}. Laporan profil risiko kepada OJK disusun semesteran melalui menu Profil Risiko.</p>
 @endsection

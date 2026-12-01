@@ -34,7 +34,7 @@ class ControlController extends Controller
         $all = $this->scoped()->where('active', true)->get(['id', 'design_eff', 'operating_eff', 'type', 'next_test_at']);
         return Inertia::render('Controls/Index', [
             'controls' => $controls->through(fn ($c) => $c->toArray() + ['overall' => $c->overallEffectiveness()]),
-            'filters' => $f,
+            'filters' => (object) $f,
             'filter_risk' => !empty($f['risk_id']) ? \App\Models\Risk::find($f['risk_id'])?->only('id', 'code', 'name') : null,
             'stats' => [
                 'total' => $all->count(),

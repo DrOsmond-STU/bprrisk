@@ -89,7 +89,7 @@ class AnalyticsPlanner
     {
         $schema = json_encode($this->engine->datasets()->schema(), JSON_UNESCAPED_UNICODE);
         return <<<TXT
-Anda adalah perancang dashboard untuk aplikasi manajemen risiko ManRisk ERM (ISO 31000, PER-2/MBU/03/2023).
+Anda adalah perancang dashboard untuk aplikasi manajemen risiko BPR RISK MANAJEMEN SISTEM (ISO 31000; POJK 13/POJK.03/2015 untuk BPR dan POJK 23/POJK.03/2018 untuk BPR Syariah).
 Ubah permintaan pengguna menjadi spesifikasi dashboard. Anda TIDAK melihat data; aplikasi yang menghitung.
 Balas HANYA JSON tanpa penjelasan:
 {"title":"judul dashboard","widgets":[{"type":"kpi|bar|hbar|line|pie|table","title":"judul singkat","dataset":"<kunci dataset>","metric":"count|sum:<measure>|avg:<measure>|max:<measure>|min:<measure>","group":"<dimension>|null","series":"<dimension kedua>|null","time":{"field":"<date>","bucket":"month|quarter|year"}|null,"filters":{"<dimension>":["nilai"]},"range":{"last_months":12}|{"year":2026}|{},"list":false,"sort":"desc|asc","limit":10}]}
@@ -200,7 +200,7 @@ TXT;
         }
         $limit = preg_match('/(?<!\d)(\d{1,2})(?!\d)(?!\s*(?:bulan|tahun|hari|minggu|%))/u', $c, $m) ? (int) $m[1] : ($list ? 10 : 12);
         $title = trim(preg_replace('/^(tampilkan|buatkan|buat|lihat|berapa|grafik|tolong)\s+/u', '', trim($c)));
-        $title = preg_replace_callback('/\b(kri|rmi|kks|pic|t1|t2|t3|bumn|sla)\b/u', fn ($m) => mb_strtoupper($m[1]), $title);
+        $title = preg_replace_callback('/\b(kri|pab|kpmr|ojk|bpr|bprs|pic|t1|t2|t3|sla)\b/u', fn ($m) => mb_strtoupper($m[1]), $title);
         return ['title' => mb_strlen($title) <= 80 ? mb_strtoupper(mb_substr($title, 0, 1)) . mb_substr($title, 1) : null, 'type' => $type, 'dataset' => $ds, 'metric' => $metric, 'group' => $dims[0] ?? null, 'series' => $dims[1] ?? null,
             'time' => $bucket ? ['field' => $defs['default_date'], 'bucket' => $bucket] : null, 'filters' => $filters, 'range' => $range, 'list' => $list,
             'sort' => $this->has($c, ['terendah', 'terkecil', 'paling rendah', 'paling kecil']) ? 'asc' : 'desc', 'limit' => max(1, min(50, $limit))];

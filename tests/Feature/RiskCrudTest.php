@@ -16,7 +16,7 @@ class RiskCrudTest extends TestCase
         $this->assertSame('R-' . now()->year . '-001', $risk->code);
         $this->assertSame(20, $risk->inherent_score);
         $this->assertSame(12, $risk->residual_score);
-        $this->assertSame('high', $risk->residual_level);
+        $this->assertSame('medium', $risk->residual_level); // skema OJK bawaan: 10–14 = Moderate
         $this->assertSame('draft', $risk->status);
         $this->assertSame($this->org->id, $risk->organization_id);
         $this->assertDatabaseHas('risk_versions', ['risk_id' => $risk->id, 'version' => 1]);

@@ -38,7 +38,7 @@ class ImprovementController extends Controller
         $subject = !empty($f['subject_type']) && !empty($f['subject_id']) ? (Relation::getMorphedModel($f['subject_type']))::find($f['subject_id']) : null;
         return Inertia::render('Improvements/Index', [
             'items' => $items,
-            'filters' => $f,
+            'filters' => (object) $f,
             'filter_labels' => array_filter(['subject' => $subject ? self::SUBJECT_TYPES[$f['subject_type']] . ' ' . ($subject->code ?? "#{$subject->id}") . ' · ' . ($subject->name ?? $subject->title ?? $subject->period ?? '') : null,
                 'risk' => !empty($f['risk_id']) ? \App\Models\Risk::find($f['risk_id'])?->code : null]),
             'lessons' => \App\Support\UnitScope::morph(Lesson::with(['creator:id,name', 'subject']), $user)->latest()->paginate(10, ['*'], 'lpage')->withQueryString()->through(fn ($l) => ['id' => $l->id, 'text' => $l->text, 'created_at' => $l->created_at, 'creator' => $l->creator?->name,
@@ -151,7 +151,7 @@ class ImprovementController extends Controller
         $groups = $items->groupBy('group');
         return Inertia::render('Framework/Index', [
             'items' => $items,
-            'summary' => ['principle' => $this->pct($groups->get('principle', collect())), 'framework' => $this->pct($groups->get('framework', collect())), 'process' => $this->pct($groups->get('process', collect()))],
+            'summary' => ['pojk' => $this->pct($groups->get('pojk', collect())), 'principle' => $this->pct($groups->get('principle', collect())), 'framework' => $this->pct($groups->get('framework', collect())), 'process' => $this->pct($groups->get('process', collect()))],
             'can' => ['write' => $request->user()->can('update', $items->first() ?? new FrameworkItem())],
         ]);
     }

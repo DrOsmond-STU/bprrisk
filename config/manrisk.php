@@ -1,10 +1,10 @@
 <?php
 
 /*
- * Konfigurasi aplikasi ManRisk ERM. Nilai yang bersifat kebijakan dapat ditimpa lewat .env.
+ * Konfigurasi aplikasi BPR RISK MANAJEMEN SISTEM. Nilai yang bersifat kebijakan dapat ditimpa lewat .env.
  */
 return [
-    'app_name' => 'ManRisk ERM',
+    'app_name' => 'BPR RISK MANAJEMEN SISTEM',
 
     // Keamanan sesi & kata sandi (spesifikasi §16.1)
     'password_min' => (int) env('MR_PASSWORD_MIN', 10),
@@ -56,42 +56,90 @@ return [
     'incident_statuses' => ['reported' => 'Dilaporkan', 'investigating' => 'Investigasi', 'corrective' => 'Tindakan Korektif', 'closed' => 'Ditutup'],
     'effectiveness' => [1 => 'Tidak Efektif', 2 => 'Sebagian Efektif', 3 => 'Efektif', 4 => 'Sangat Efektif'],
     'priorities' => ['low' => 'Rendah', 'medium' => 'Sedang', 'high' => 'Tinggi', 'critical' => 'Kritis'],
-    // Risk Maturity Index (PER-2/MBU/03/2023; petunjuk teknis SK-8/DKU.MBU/12/2023). Lima dimensi penilaian dan lima fase.
-    // Batas fase di bawah adalah nilai awal: fase awal 1,0–1,8 dan fase berkembang mulai 1,9 sesuai juknis; batas fase
-    // berikutnya WAJIB dicocokkan dengan lampiran juknis yang berlaku sebelum dipakai untuk pelaporan resmi.
-    // Kegiatan Korporasi Signifikan (PER-2/MBU/03/2023): wajib disertai kajian risiko sebelum diputuskan
-    'kks_types' => [
-        'investment' => 'Investasi / penyertaan modal',
-        'acquisition' => 'Penggabungan, peleburan, pengambilalihan, pemisahan',
-        'subsidiary' => 'Pendirian / pembubaran anak perusahaan',
-        'financing' => 'Pinjaman / penerbitan surat utang',
-        'asset' => 'Pengalihan / pendayagunaan aset tetap',
-        'partnership' => 'Kerja sama strategis / joint venture',
-        'project' => 'Proyek strategis / Proyek Strategis Nasional',
-        'other' => 'Aksi korporasi lain',
-    ],
-    'decision_organs' => ['direksi' => 'Direksi', 'dekom' => 'Dewan Komisaris / Dewan Pengawas', 'rups' => 'RUPS / Menteri', 'holding' => 'BUMN induk (holding)'],
+    // Skema level kriteria untuk organisasi baru: ojk (5 peringkat profil risiko) atau standard (4 level)
+    'default_scheme' => env('MR_DEFAULT_SCHEME', 'ojk'),
 
-    'rmi' => [
-        'dimensions' => [
-            'culture' => 'Budaya dan kapabilitas risiko',
-            'governance' => 'Organisasi dan tata kelola risiko',
-            'framework' => 'Kerangka risiko dan kepatuhan',
-            'process' => 'Proses dan kontrol risiko',
-            'model' => 'Model, data, dan teknologi risiko',
+    // ---- Regulasi OJK untuk BPR / BPR Syariah ----
+    // POJK 13/POJK.03/2015 (Penerapan Manajemen Risiko bagi BPR) dan POJK 23/POJK.03/2018 (Penerapan Manajemen
+    // Risiko bagi BPRS) beserta SEOJK pelaksananya. Sejak UU 4/2023 (P2SK) BPR/BPRS disebut Bank Perekonomian Rakyat
+    // (Syariah). Nilai di bawah adalah bawaan aplikasi; cocokkan dengan ketentuan yang berlaku sebelum pelaporan resmi.
+    'ojk' => [
+        'bank_types' => ['bpr' => 'BPR (Bank Perekonomian Rakyat)', 'bprs' => 'BPR Syariah (Bank Perekonomian Rakyat Syariah)'],
+        'regulations' => [
+            'bpr' => ['code' => 'POJK 13/POJK.03/2015', 'title' => 'Penerapan Manajemen Risiko bagi Bank Perkreditan Rakyat'],
+            'bprs' => ['code' => 'POJK 23/POJK.03/2018', 'title' => 'Penerapan Manajemen Risiko bagi Bank Pembiayaan Rakyat Syariah'],
         ],
-        'phases' => [
-            'initial' => ['label' => 'Fase Awal (Initial)', 'max' => 1.8],
-            'emerging' => ['label' => 'Fase Berkembang (Emerging)', 'max' => 2.6],
-            'good' => ['label' => 'Fase Praktik yang Baik (Good Practice)', 'max' => 3.4],
-            'strong' => ['label' => 'Fase Praktik yang Lebih Baik (Strong Practice)', 'max' => 4.2],
-            'best' => ['label' => 'Fase Praktik Terbaik (Best Practice)', 'max' => 5.0],
+        // Ambang modal inti untuk kewajiban penerapan penuh (SKMR, Komite Manajemen Risiko, seluruh jenis risiko)
+        'modal_inti_threshold' => (float) env('MR_OJK_MODAL_INTI_THRESHOLD', 50000000000),
+        // Empat pilar penerapan manajemen risiko (POJK 13/POJK.03/2015 Pasal 2; POJK 23/POJK.03/2018)
+        'pillars' => [
+            'oversight' => 'Pengawasan aktif Direksi dan Dewan Komisaris',
+            'policy' => 'Kecukupan kebijakan, prosedur, dan penetapan limit risiko',
+            'process' => 'Kecukupan proses identifikasi, pengukuran, pemantauan, dan pengendalian risiko serta sistem informasi manajemen risiko',
+            'control' => 'Sistem pengendalian intern yang menyeluruh',
         ],
-        'independent_every_years' => 3,
+        // Jenis risiko. applies: jenis bank yang wajib; phase: all = seluruh BPR/BPRS, large = modal inti >= ambang.
+        'risk_types' => [
+            'credit' => ['code' => 'KRD', 'label' => 'Risiko Kredit', 'en' => 'Credit Risk', 'applies' => ['bpr', 'bprs'], 'phase' => 'all', 'appetite' => 8, 'tolerance' => 12,
+                'desc' => 'Risiko akibat kegagalan debitur/nasabah dan/atau pihak lain dalam memenuhi kewajiban kepada bank, termasuk risiko konsentrasi kredit/pembiayaan.',
+                'inherent' => ['Komposisi portofolio aset dan tingkat konsentrasi kredit/pembiayaan', 'Kualitas aset (NPL/NPF) dan kecukupan pencadangan (PPAP)', 'Strategi penyaluran dana dan sumber timbulnya penyediaan dana', 'Faktor eksternal (kondisi ekonomi daerah, sektor usaha debitur)'],
+                'sub' => ['Konsentrasi kredit/pembiayaan', 'Kualitas aset & kredit bermasalah', 'Agunan dan pengikatan', 'Pihak terkait & BMPK']],
+            'operational' => ['code' => 'OPR', 'label' => 'Risiko Operasional', 'en' => 'Operational Risk', 'applies' => ['bpr', 'bprs'], 'phase' => 'all', 'appetite' => 6, 'tolerance' => 9,
+                'desc' => 'Risiko akibat ketidakcukupan dan/atau tidak berfungsinya proses intern, kesalahan manusia, kegagalan sistem, dan/atau kejadian eksternal.',
+                'inherent' => ['Karakteristik dan kompleksitas bisnis', 'Sumber daya manusia', 'Teknologi informasi dan infrastruktur pendukung', 'Penyimpangan (fraud) internal dan eksternal', 'Kejadian eksternal'],
+                'sub' => ['Proses & prosedur', 'Sumber daya manusia', 'Teknologi informasi & keamanan siber', 'Fraud', 'Kejadian eksternal & alih daya']],
+            'compliance' => ['code' => 'KPT', 'label' => 'Risiko Kepatuhan', 'en' => 'Compliance Risk', 'applies' => ['bpr', 'bprs'], 'phase' => 'all', 'appetite' => 4, 'tolerance' => 6,
+                'desc' => 'Risiko akibat bank tidak mematuhi dan/atau tidak melaksanakan peraturan perundang-undangan dan ketentuan yang berlaku (termasuk prinsip syariah bagi BPRS).',
+                'inherent' => ['Jenis dan signifikansi pelanggaran', 'Frekuensi pelanggaran atau rekam jejak kepatuhan', 'Pelanggaran ketentuan atas transaksi keuangan tertentu (APU-PPT, pelaporan)'],
+                'sub' => ['Ketentuan prudensial OJK', 'APU-PPT', 'Pelaporan kepada OJK', 'Perlindungan konsumen']],
+            'liquidity' => ['code' => 'LIK', 'label' => 'Risiko Likuiditas', 'en' => 'Liquidity Risk', 'applies' => ['bpr', 'bprs'], 'phase' => 'all', 'appetite' => 6, 'tolerance' => 9,
+                'desc' => 'Risiko akibat ketidakmampuan bank memenuhi kewajiban yang jatuh tempo dari sumber pendanaan arus kas dan/atau aset likuid berkualitas tinggi tanpa mengganggu aktivitas dan kondisi keuangan.',
+                'inherent' => ['Komposisi aset, kewajiban, dan transaksi rekening administratif', 'Konsentrasi aset dan kewajiban (deposan inti)', 'Kerentanan pada kebutuhan pendanaan', 'Akses pada sumber pendanaan'],
+                'sub' => ['Konsentrasi deposan', 'Kecukupan aset likuid', 'Kesenjangan jatuh tempo']],
+            'reputation' => ['code' => 'REP', 'label' => 'Risiko Reputasi', 'en' => 'Reputation Risk', 'applies' => ['bpr', 'bprs'], 'phase' => 'large', 'appetite' => 6, 'tolerance' => 9,
+                'desc' => 'Risiko akibat menurunnya tingkat kepercayaan pemangku kepentingan yang bersumber dari persepsi negatif terhadap bank.',
+                'inherent' => ['Pengaruh reputasi pemilik bank dan perusahaan terkait', 'Pelanggaran etika bisnis', 'Kompleksitas produk dan kerja sama bisnis', 'Frekuensi, materialitas, dan eksposur pemberitaan negatif', 'Frekuensi dan materialitas keluhan nasabah'],
+                'sub' => ['Pengaduan nasabah', 'Pemberitaan negatif']],
+            'strategic' => ['code' => 'STR', 'label' => 'Risiko Stratejik', 'en' => 'Strategic Risk', 'applies' => ['bpr', 'bprs'], 'phase' => 'large', 'appetite' => 8, 'tolerance' => 12,
+                'desc' => 'Risiko akibat ketidaktepatan dalam pengambilan dan/atau pelaksanaan keputusan stratejik serta kegagalan mengantisipasi perubahan lingkungan bisnis.',
+                'inherent' => ['Kesesuaian strategi dengan kondisi lingkungan bisnis', 'Strategi berisiko tinggi dan strategi berisiko rendah', 'Posisi bisnis bank', 'Pencapaian Rencana Bisnis Bank (RBB)'],
+                'sub' => ['Pencapaian RBB', 'Persaingan & posisi bisnis']],
+            'rate_of_return' => ['code' => 'IMB', 'label' => 'Risiko Imbal Hasil', 'en' => 'Rate of Return Risk', 'applies' => ['bprs'], 'phase' => 'large', 'appetite' => 6, 'tolerance' => 9,
+                'desc' => 'Risiko akibat perubahan tingkat imbal hasil yang dibayarkan BPRS kepada nasabah karena perubahan imbal hasil yang diterima dari penyaluran dana, yang dapat memengaruhi perilaku nasabah dana pihak ketiga.',
+                'inherent' => ['Komposisi aset dan kewajiban berbasis bagi hasil', 'Strategi bisnis dan penetapan nisbah', 'Perilaku nasabah (displaced commercial risk)', 'Faktor eksternal (imbal hasil pesaing)'],
+                'sub' => ['Penetapan nisbah bagi hasil', 'Displaced commercial risk']],
+            'equity_investment' => ['code' => 'INV', 'label' => 'Risiko Investasi', 'en' => 'Equity Investment Risk', 'applies' => ['bprs'], 'phase' => 'large', 'appetite' => 6, 'tolerance' => 9,
+                'desc' => 'Risiko akibat BPRS ikut menanggung kerugian usaha nasabah yang dibiayai dalam pembiayaan berbasis bagi hasil (mudharabah dan musyarakah).',
+                'inherent' => ['Porsi pembiayaan berbasis bagi hasil (mudharabah/musyarakah)', 'Kualitas pembiayaan bagi hasil', 'Strategi dan sektor usaha yang dibiayai', 'Faktor eksternal'],
+                'sub' => ['Pembiayaan mudharabah', 'Pembiayaan musyarakah']],
+        ],
+        // Peringkat risiko inheren, kualitas penerapan manajemen risiko (KPMR), dan tingkat risiko (1 = terbaik)
+        'inherent_ratings' => [1 => 'Low', 2 => 'Low to Moderate', 3 => 'Moderate', 4 => 'Moderate to High', 5 => 'High'],
+        'kpmr_ratings' => [1 => 'Strong', 2 => 'Satisfactory', 3 => 'Fair', 4 => 'Marginal', 5 => 'Unsatisfactory'],
+        'level_ratings' => [1 => 'Low', 2 => 'Low to Moderate', 3 => 'Moderate', 4 => 'Moderate to High', 5 => 'High'],
+        // Matriks penetapan tingkat risiko: baris = peringkat inheren, kolom = peringkat KPMR
+        'level_matrix' => [
+            1 => [1 => 1, 2 => 1, 3 => 2, 4 => 3, 5 => 3],
+            2 => [1 => 1, 2 => 2, 3 => 2, 4 => 3, 5 => 4],
+            3 => [1 => 2, 2 => 2, 3 => 3, 4 => 4, 5 => 4],
+            4 => [1 => 2, 2 => 3, 3 => 4, 4 => 4, 5 => 5],
+            5 => [1 => 3, 2 => 3, 3 => 4, 4 => 5, 5 => 5],
+        ],
+        // Produk dan Aktivitas Baru: wajib dikaji risikonya sebelum diluncurkan dan dilaporkan kepada OJK
+        'pab_types' => [
+            'funding' => 'Produk penghimpunan dana (tabungan/deposito)',
+            'lending' => 'Produk penyaluran kredit/pembiayaan',
+            'service' => 'Produk jasa (transfer, pembayaran, dll.)',
+            'digital' => 'Layanan perbankan elektronik / kanal digital',
+            'partnership' => 'Kerja sama dengan pihak lain (channeling, agen, bancassurance)',
+            'outsourcing' => 'Alih daya (outsourcing) pekerjaan',
+            'network' => 'Pembukaan/perubahan jaringan kantor',
+            'other' => 'Aktivitas baru lainnya',
+        ],
+        'pab_organs' => ['direksi' => 'Direksi', 'dekom' => 'Dewan Komisaris', 'dps' => 'Dewan Pengawas Syariah (opini syariah)'],
+        'committees' => ['audit' => 'Komite Audit', 'risk_monitoring' => 'Komite Pemantau Risiko', 'risk_management' => 'Komite Manajemen Risiko'],
+        // Pelaksana fungsi manajemen risiko: SKMR (wajib bagi modal inti >= ambang) atau Pejabat Eksekutif
+        'risk_functions' => ['skmr' => 'Satuan Kerja Manajemen Risiko (SKMR)', 'pe' => 'Pejabat Eksekutif yang menangani fungsi manajemen risiko'],
     ],
-    // Klasifikasi BUMN berdasarkan intensitas risiko (PER-2/MBU/03/2023); menentukan kedalaman penerapan tata kelola risiko
-    'risk_intensity' => ['systemic' => 'Sistemik', 'significant' => 'Signifikan', 'neutral' => 'Netral'],
-    'entity_types' => ['bumn' => 'BUMN', 'holding' => 'BUMN Induk (Holding)', 'subsidiary' => 'Anak Perusahaan BUMN', 'other' => 'Lainnya'],
-    'committees' => ['audit' => 'Komite Audit', 'risk' => 'Komite Pemantau Risiko'],
-    'unit_types' => ['organization' => 'Organisasi', 'holding' => 'BUMN Induk (Holding)', 'subsidiary' => 'Anak Perusahaan', 'deputy' => 'Deputi/Eselon I', 'directorate' => 'Direktorat', 'bureau' => 'Biro', 'division' => 'Bagian', 'subdivision' => 'Subbagian', 'unit' => 'Unit'],
+    'unit_types' => ['organization' => 'Kantor Pusat', 'directorate' => 'Direktorat', 'division' => 'Divisi / Bagian', 'function' => 'Satuan Kerja / Fungsi (SKMR, SKAI, Kepatuhan)', 'branch' => 'Kantor Cabang', 'cash_office' => 'Kantor Kas', 'unit' => 'Seksi / Unit'],
 ];

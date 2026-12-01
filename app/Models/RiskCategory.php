@@ -18,7 +18,7 @@ class RiskCategory extends Model
         'parent_id',
         'name',
         'name_en',
-        'bumn_code',
+        'ojk_code',
         'description',
         'appetite',
         'tolerance',
@@ -32,8 +32,30 @@ class RiskCategory extends Model
         'risk_limit' => 'float',
     ];
 
-    /** Tingkat taksonomi (PER-2/MBU/03/2023): T1 Tema Risiko, T2 Kategori Risiko, T3 Kelompok Peristiwa Risiko. */
-    public const TIERS = [1 => 'T1 · Tema Risiko', 2 => 'T2 · Kategori Risiko', 3 => 'T3 · Kelompok Peristiwa Risiko'];
+    /** Tingkat taksonomi: T1 jenis risiko menurut POJK (kode OJK), T2 kelompok risiko, T3 peristiwa risiko. */
+    public const TIERS = [1 => 'T1 · Jenis Risiko (POJK)', 2 => 'T2 · Kelompok Risiko', 3 => 'T3 · Peristiwa Risiko'];
+
+    /**
+     * Peta id kategori → kunci jenis risiko OJK (credit, operational, …) berdasarkan kode OJK kategori akar (T1).
+     * Kategori yang akarnya tidak berkode OJK dipetakan ke null.
+     */
+    public static function ojkTypeMap(?\Illuminate\Support\Collection $tree = null): array
+    {
+        $tree ??= static::tree();
+        $byCode = collect(config('manrisk.ojk.risk_types'))->mapWithKeys(fn ($rt, $k) => [$rt['code'] => $k]);
+        $byId = $tree->keyBy('id');
+        $map = [];
+        foreach ($tree as $c) {
+            $root = $c;
+            $guard = 0;
+            while ($root->parent_id && $byId->has($root->parent_id) && $guard++ < 10) {
+                $root = $byId->get($root->parent_id);
+            }
+            $code = $root->ojk_code ? explode('.', $root->ojk_code)[0] : null;
+            $map[$c->id] = $code ? ($byCode[$code] ?? null) : null;
+        }
+        return $map;
+    }
     public const MAX_DEPTH = 3;
 
     /**

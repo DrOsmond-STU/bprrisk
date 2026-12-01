@@ -15,14 +15,14 @@ class MfaCodeMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->purpose === 'enable' ? '[ManRisk] Kode aktivasi verifikasi dua langkah' : '[ManRisk] Kode verifikasi masuk');
+        return new Envelope(subject: $this->purpose === 'enable' ? '[BPR RISK] Kode aktivasi verifikasi dua langkah' : '[BPR RISK] Kode verifikasi masuk');
     }
 
     public function content(): Content
     {
         return new Content(view: 'mail.mfa-code', with: [
             'name' => $this->name, 'code' => $this->code, 'ttl' => $this->ttl, 'ip' => $this->ip,
-            'action' => $this->purpose === 'enable' ? 'mengaktifkan verifikasi dua langkah' : 'masuk ke ManRisk ERM',
+            'action' => $this->purpose === 'enable' ? 'mengaktifkan verifikasi dua langkah' : 'masuk ke BPR RISK MANAJEMEN SISTEM',
         ]);
     }
 }

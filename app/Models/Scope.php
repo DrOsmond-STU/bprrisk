@@ -23,14 +23,16 @@ class Scope extends Model
         'area',
         'created_by',
         'kind',
-        'kks_type',
+        'pab_type',
         'transaction_value',
         'decision_organ',
         'decision_date',
+        'ojk_reported_at',
+        'ojk_report_ref',
         'conclusion',
     ];
 
-    protected $casts = ['transaction_value' => 'float', 'decision_date' => 'date'];
+    protected $casts = ['transaction_value' => 'float', 'decision_date' => 'date', 'ojk_reported_at' => 'date'];
 
     public function risks(): HasMany
     {

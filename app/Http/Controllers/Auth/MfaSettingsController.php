@@ -36,7 +36,7 @@ class MfaSettingsController extends Controller
         $user->forceFill(['mfa_enabled' => true, 'mfa_enabled_at' => now()])->save();
         $codes = Mfa::newRecoveryCodes($user);
         AuthLog::write('mfa_enabled', $user->email, $user);
-        Mfa::notify($user, 'Verifikasi dua langkah diaktifkan', 'Verifikasi dua langkah (kode via email) kini aktif untuk akun ManRisk Anda. Setiap kali masuk, Anda akan diminta kode yang dikirim ke email ini.');
+        Mfa::notify($user, 'Verifikasi dua langkah diaktifkan', 'Verifikasi dua langkah (kode via email) kini aktif untuk akun BPR RISK MANAJEMEN SISTEM Anda. Setiap kali masuk, Anda akan diminta kode yang dikirim ke email ini.');
         return back()->with('success', 'Verifikasi dua langkah aktif. Simpan kode pemulihan Anda.')->with('mfa_recovery_codes', $codes);
     }
 
@@ -49,7 +49,7 @@ class MfaSettingsController extends Controller
         }
         Mfa::reset($user);
         AuthLog::write('mfa_disabled', $user->email, $user);
-        Mfa::notify($user, 'Verifikasi dua langkah dinonaktifkan', 'Verifikasi dua langkah untuk akun ManRisk Anda telah dinonaktifkan. Akun kini hanya dilindungi kata sandi.');
+        Mfa::notify($user, 'Verifikasi dua langkah dinonaktifkan', 'Verifikasi dua langkah untuk akun BPR RISK MANAJEMEN SISTEM Anda telah dinonaktifkan. Akun kini hanya dilindungi kata sandi.');
         return back()->with('success', 'Verifikasi dua langkah dinonaktifkan.');
     }
 

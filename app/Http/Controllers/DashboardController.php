@@ -50,7 +50,7 @@ class DashboardController extends Controller
             'realization' => $metrics['realization'], 'overdue' => $overdue->count(), 'kri_breach' => $kriBreach, 'up' => $risks->where('trend', 'up')->count(), 'down' => $risks->where('trend', 'down')->count()];
 
         return Inertia::render('Dashboard/Index', [
-            'filters' => $f,
+            'filters' => (object) $f,
             'units' => $user->isUnitScoped() ? $this->unitOptions(true) : $this->unitOptions(),
             'kpi' => [
                 'total' => $risks->count(),

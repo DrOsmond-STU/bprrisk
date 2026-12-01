@@ -15,15 +15,15 @@ class Scoring
     /** Label skema standar (4 level); kunci tetap dipakai untuk kompatibilitas. */
     public const LEVELS = ['low' => 'Rendah', 'medium' => 'Sedang', 'high' => 'Tinggi', 'very_high' => 'Sangat Tinggi'];
     public const EVALUATIONS = ['acceptable' => 'Dapat Diterima', 'monitor' => 'Dipantau', 'treat' => 'Perlu Penanganan', 'escalate' => 'Perlu Eskalasi', 'critical' => 'Kritis'];
-    /** Urutan seluruh kunci level dari dua skema (low_medium hanya dipakai skema BUMN). */
+    /** Urutan seluruh kunci level dari dua skema (low_medium hanya dipakai skema OJK). */
     public const LEVEL_ORDER = ['low' => 0, 'low_medium' => 1, 'medium' => 2, 'high' => 3, 'very_high' => 4];
     /**
-     * Skema level: standar (4 level) dan BUMN (5 level: Low, Low to Moderate, Moderate, Moderate to High, High)
-     * sesuai peta risiko 5x5 dalam petunjuk teknis manajemen risiko BUMN (PER-2/MBU/03/2023).
+     * Skema level: standar (4 level) dan OJK (5 peringkat: Low, Low to Moderate, Moderate, Moderate to High, High)
+     * sesuai peringkat risiko dalam penilaian profil risiko BPR/BPRS (POJK 13/POJK.03/2015, POJK 23/POJK.03/2018).
      */
     public const SCHEMES = [
         'standard' => ['label' => 'Standar (4 level)', 'levels' => self::LEVELS],
-        'bumn' => ['label' => 'BUMN — PER-2/MBU/03/2023 (5 level)', 'levels' => ['low' => 'Low', 'low_medium' => 'Low to Moderate', 'medium' => 'Moderate', 'high' => 'Moderate to High', 'very_high' => 'High']],
+        'ojk' => ['label' => 'OJK — peringkat risiko BPR/BPRS (5 peringkat)', 'levels' => ['low' => 'Low', 'low_medium' => 'Low to Moderate', 'medium' => 'Moderate', 'high' => 'Moderate to High', 'very_high' => 'High']],
     ];
 
     private ?array $matrix = null;
@@ -54,7 +54,7 @@ class Scoring
     /** Level bawaan dari skor; dipakai bila matriks belum ditetapkan (dapat diubah di menu Kriteria). */
     public static function levelFromScore(int $score, string $scheme = 'standard'): string
     {
-        if ($scheme === 'bumn') {
+        if ($scheme === 'ojk') {
             return $score >= 20 ? 'very_high' : ($score >= 15 ? 'high' : ($score >= 10 ? 'medium' : ($score >= 5 ? 'low_medium' : 'low')));
         }
         return $score >= 16 ? 'very_high' : ($score >= 10 ? 'high' : ($score >= 5 ? 'medium' : 'low'));
@@ -163,6 +163,6 @@ class Scoring
 
     public static function levelLabel(string $level): string
     {
-        return self::levels()[$level] ?? self::SCHEMES['bumn']['levels'][$level] ?? self::LEVELS[$level] ?? $level;
+        return self::levels()[$level] ?? self::SCHEMES['ojk']['levels'][$level] ?? self::LEVELS[$level] ?? $level;
     }
 }

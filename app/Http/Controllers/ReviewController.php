@@ -34,7 +34,7 @@ class ReviewController extends Controller
         $periods = Review::select('period')->distinct()->orderByDesc('period')->pluck('period');
         return Inertia::render('Reviews/Index', [
             'reviews' => $reviews,
-            'filters' => $f,
+            'filters' => (object) $f,
             'focus_risk' => !empty($f['risk_id']) ? Risk::find($f['risk_id'])?->only('id', 'code', 'name') : null,
             'periods' => $periods,
             'period_now' => $periodNow,

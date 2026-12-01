@@ -7,7 +7,7 @@ import { fmt } from './lib/format';
 const pages = import.meta.glob('./Pages/**/*.vue', { eager: true });
 
 createInertiaApp({
-    title: (title) => (title ? `${title} · ManRisk ERM` : 'ManRisk ERM'),
+    title: (title) => (title ? `${title} · BPR RISK MANAJEMEN SISTEM` : 'BPR RISK MANAJEMEN SISTEM'),
     resolve: (name) => {
         const page = pages[`./Pages/${name}.vue`];
         if (!page) throw new Error(`Halaman ${name} tidak ditemukan`);

@@ -60,7 +60,7 @@ class MailSettingsController extends Controller
             return back()->with('error', 'Server email belum dikonfigurasi atau masih mode log.');
         }
         try {
-            Mail::to($data['to'])->send(new SecurityNoticeMail($request->user()->name, 'Email uji konfigurasi SMTP', 'Jika Anda menerima email ini, konfigurasi server email ManRisk sudah benar dan kode verifikasi dua langkah dapat dikirim.', (string) $request->ip()));
+            Mail::to($data['to'])->send(new SecurityNoticeMail($request->user()->name, 'Email uji konfigurasi SMTP', 'Jika Anda menerima email ini, konfigurasi server email BPR RISK MANAJEMEN SISTEM sudah benar dan kode verifikasi dua langkah dapat dikirim.', (string) $request->ip()));
         } catch (\Throwable $e) {
             report($e);
             AuthLog::write('mail_test_failed', $request->user()->email, $request->user(), mb_substr($e->getMessage(), 0, 200));

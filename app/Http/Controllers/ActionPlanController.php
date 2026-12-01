@@ -43,7 +43,7 @@ class ActionPlanController extends Controller
         }
         return Inertia::render('ActionPlans/Index', [
             'plans' => $this->paginateCollection($plans, 25),
-            'filters' => $f,
+            'filters' => (object) $f,
             'stats' => $plans->countBy('status'),
             'risks' => $this->riskOptions(),
             'users' => $this->userOptions(),

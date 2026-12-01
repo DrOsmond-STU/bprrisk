@@ -12,8 +12,8 @@
   .foot { position: fixed; bottom: -8mm; left: 0; right: 0; font-size: 8px; color: #526883; text-align: center; }
   .brand { color: #0b4da2; font-weight: bold; }
 </style></head><body>
-<div class="foot">ManRisk ERM · {{ $org }} · dibuat {{ $generated_at->format('d/m/Y H:i') }} oleh {{ $by }} · Dokumen internal</div>
-<h1><span class="brand">ManRisk</span> · {{ $title }}</h1>
+<div class="foot">BPR RISK MANAJEMEN SISTEM · {{ $org }} · dibuat {{ $generated_at->format('d/m/Y H:i') }} oleh {{ $by }} · Dokumen internal</div>
+<h1><span class="brand">BPR RISK MANAJEMEN SISTEM</span> · {{ $title }}</h1>
 <div class="meta">Nomor: MR/{{ strtoupper(substr(md5($title . $generated_at), 0, 6)) }}/{{ $generated_at->format('m/Y') }}</div>
 <div class="meta">{{ $org }} · dibuat {{ $generated_at->translatedFormat('d F Y H:i') }} oleh {{ $by }}</div>
 @if(!empty($filter_label))<div class="meta">Filter: {{ $filter_label }}</div>@endif

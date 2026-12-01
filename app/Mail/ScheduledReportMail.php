@@ -18,12 +18,12 @@ class ScheduledReportMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: '[ManRisk] Laporan terjadwal: ' . $this->title);
+        return new Envelope(subject: '[BPR RISK] Laporan terjadwal: ' . $this->title);
     }
 
     public function content(): Content
     {
-        return new Content(htmlString: '<p>Terlampir laporan <b>' . e($this->title) . '</b> yang dijadwalkan di ManRisk ERM (' . now()->format('d/m/Y H:i') . ').</p><p style="color:#526883;font-size:12px">Email otomatis — jangan dibalas.</p>');
+        return new Content(htmlString: '<p>Terlampir laporan <b>' . e($this->title) . '</b> yang dijadwalkan di BPR RISK MANAJEMEN SISTEM (' . now()->format('d/m/Y H:i') . ').</p><p style="color:#526883;font-size:12px">Email otomatis — jangan dibalas.</p>');
     }
 
     public function attachments(): array

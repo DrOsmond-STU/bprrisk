@@ -18,7 +18,7 @@ const NAV = [
   { g: 'Manajemen Risiko', items: [['context.index', '/context', 'Konteks & Konsultasi', 'compass'], ['criteria.index', '/criteria', 'Kriteria & Taksonomi', 'layers'], ['risks.index', '/risks', 'Risk Register', 'list'], ['risks.matrix', '/risks/matrix', 'Peta Risiko (Matriks)', 'target'], ['risks.evaluation', '/risks/evaluation', 'Evaluasi Risiko', 'scale'], ['risks.residual', '/risks/residual', 'Monitoring Residual', 'repeat'], ['reviews.index', '/reviews', 'Risk Review', 'refresh']] },
   { g: 'Penanganan & Kontrol', items: [['action-plans.index', '/action-plans', 'Mitigasi & Action Plan', 'tasks'], ['controls.index', '/controls', 'Kontrol & Efektivitas', 'shield'], ['improvements.index', '/improvements', 'Perbaikan Berkelanjutan', 'up']] },
   { g: 'Pemantauan', items: [['incidents.index', '/incidents', 'Insiden', 'alert'], ['losses.index', '/incidents/losses', 'Loss Event Database', 'bolt']] },
-  { g: 'Tata Kelola', items: [['objectives.index', '/organization/objectives', 'Pemetaan Sasaran', 'flag'], ['units.index', '/organization/units', 'Struktur Organisasi', 'users'], ['framework.index', '/framework', 'Kerangka ISO 31000', 'book'], ['rmi.index', '/rmi', 'Risk Maturity Index', 'gauge'], ['approvals.index', '/approvals', 'Persetujuan', 'inbox']] },
+  { g: 'Tata Kelola', items: [['objectives.index', '/organization/objectives', 'Pemetaan Sasaran', 'flag'], ['units.index', '/organization/units', 'Struktur Organisasi', 'users'], ['profiles.index', '/risk-profiles', 'Profil Risiko (OJK)', 'gauge', ['super_admin', 'risk_admin', 'risk_manager', 'management', 'board', 'auditor']], ['framework.index', '/framework', 'Pilar POJK & ISO 31000', 'book'], ['approvals.index', '/approvals', 'Persetujuan', 'inbox']] },
   { g: 'Pelaporan & Dokumen', items: [['reports.index', '/reports', 'Laporan', 'file'], ['documents.index', '/documents', 'Dokumen & Bukti', 'folder'], ['ai.index', '/ai', 'AI Risk Assistant', 'spark', AI_ROLES], ['ai.analytics', '/ai/analytics', 'AI Analitik', 'chart', AI_ROLES]] },
   { g: 'Administrasi', items: [['users.index', '/admin/users', 'Pengguna & Akun', 'key', ['super_admin']], ['audit.index', '/admin/audit', 'Audit Trail', 'clock', ['super_admin', 'risk_admin', 'board', 'risk_manager', 'auditor']], ['settings.organization', '/settings/organization', 'Pengaturan Organisasi', 'lock', ['super_admin', 'risk_admin']], ['settings.mail', '/admin/mail', 'Email & SMTP', 'send', ['super_admin']]] },
 ];
@@ -29,7 +29,7 @@ const crumb = computed(() => {
   for (const g of NAV) for (const it of g.items) if (isOn(it[1])) return { group: g.g, label: it[2] };
   if (current.value.startsWith('/profile')) return { group: 'Akun', label: 'Profil & preferensi' };
   if (current.value.startsWith('/password')) return { group: 'Akun', label: 'Ganti kata sandi' };
-  return { group: 'ManRisk', label: 'Halaman' };
+  return { group: 'BPR RISK MANAJEMEN SISTEM', label: 'Halaman' };
 });
 const badgeFor = (name) => (name === 'approvals.index' ? badges.value.approvals : name === 'alerts.index' ? badges.value.alerts : 0);
 
@@ -43,7 +43,7 @@ router.on('navigate', () => { navOpen.value = false; menuOpen.value = false; });
 <template>
   <div class="app">
     <aside class="side" :class="{ open: navOpen }" aria-label="Navigasi utama">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><i v-for="(k, i) in ['l', 'm', 'h', 'm', 'h', 'vh', 'h', 'vh', 'vh']" :key="i" :style="`background:var(--lv-${k})`"></i></span><span><b>ManRisk</b><small>ERM · ISO 31000:2018</small></span></div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i v-for="(k, i) in ['l', 'm', 'h', 'm', 'h', 'vh', 'h', 'vh', 'vh']" :key="i" :style="`background:var(--lv-${k})`"></i></span><span><b>BPR RISK</b><small>MANAJEMEN SISTEM · POJK BPR/BPRS</small></span></div>
       <nav class="nav">
         <div v-for="g in NAV" :key="g.g" class="nav-g" v-show="g.items.some(allowed)">
           <span>{{ g.g }}</span>

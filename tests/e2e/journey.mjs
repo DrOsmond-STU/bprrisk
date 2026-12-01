@@ -26,7 +26,7 @@ await page.waitForURL(/dashboard|verify|password/, { timeout: 15000 });
 
 // 1. Dashboard → register: angka KPI = jumlah daftar
 await go('/dashboard');
-for (const [label, expect] of [['Risiko aktif', 'status=active'], ['Tinggi & sangat tinggi', 'level=high,very_high'], ['Dalam penanganan', 'status=treating'], ['Risiko tanpa kontrol', 'no_controls=1']]) {
+for (const [label, expect] of [['Risiko aktif', 'status=active'], ['dua level teratas', 'level=high,very_high'], ['Dalam penanganan', 'status=treating'], ['Risiko tanpa kontrol', 'no_controls=1']]) {
   await go('/dashboard');
   const v = await kpiValue(label);
   await click(page.locator('a.plain', { hasText: label }));

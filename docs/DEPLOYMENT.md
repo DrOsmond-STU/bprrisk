@@ -1,6 +1,6 @@
-# Deploy ManRisk ERM ke cPanel (Domainesia)
+# Deploy BPR RISK MANAJEMEN SISTEM ke cPanel (Domainesia)
 
-Subdomain produksi: `manrisk.semestateknologiutama.com` · aplikasi di `/home/semestat/manrisk-app`, docroot `/home/semestat/manrisk-app/public`.
+Subdomain produksi: `bprrisk.semestateknologiutama.com` · aplikasi di `/home/semestat/bprrisk-app`, docroot `/home/semestat/bprrisk-app/public`.
 
 ## Strategi
 
@@ -15,16 +15,16 @@ git add -f vendor public/build && git commit -m "deploy: vendor + build"
 git push -f origin deploy/hosting
 ```
 
-Git Version Control cPanel (deployment `manrisk.semestateknologiutama.com` → `/home/semestat/manrisk-app`, cabang `deploy/hosting`) → **Pull or Deploy**. Berkas `.cpanel.yml` menjalankan langkah pasca-deploy (cache config/route/view, migrasi).
+Git Version Control cPanel (deployment `bprrisk.semestateknologiutama.com` → `/home/semestat/bprrisk-app`, cabang `deploy/hosting`) → **Pull or Deploy**. Berkas `.cpanel.yml` menjalankan langkah pasca-deploy (cache config/route/view, migrasi).
 
 ## Konfigurasi sekali
 
 1. **Docroot** subdomain diarahkan ke `.../public`.
-2. **Basis data** MariaDB: `semestat_manrisk` + pengguna dengan hak penuh; isi `DB_*` di `.env`.
-3. **`.env`** (lihat `.env.example`): `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://manrisk.semestateknologiutama.com`, `APP_KEY` (dari `php artisan key:generate --show`), `SESSION_SECURE_COOKIE=true`, `QUEUE_CONNECTION=sync`, `MAIL_*` SMTP, `MR_SEED_MUST_CHANGE=true`.
+2. **Basis data** MariaDB: `semestat_bprrisk` + pengguna dengan hak penuh; isi `DB_*` di `.env`.
+3. **`.env`** (lihat `.env.example`): `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://bprrisk.semestateknologiutama.com`, `APP_KEY` (dari `php artisan key:generate --show`), `SESSION_SECURE_COOKIE=true`, `QUEUE_CONNECTION=sync`, `MAIL_*` SMTP, `MR_SEED_MUST_CHANGE=true`.
 4. **Migrasi & seed**: `php artisan migrate --force && php artisan db:seed --force` (sekali).
 5. **Izin**: `storage/` dan `bootstrap/cache/` dapat ditulis oleh PHP.
-6. **Cron**: `* * * * * cd /home/semestat/manrisk-app && /opt/alt/php83/usr/bin/php artisan schedule:run >> /dev/null 2>&1`
+6. **Cron**: `* * * * * cd /home/semestat/bprrisk-app && /opt/alt/php83/usr/bin/php artisan schedule:run >> /dev/null 2>&1`
 7. **AutoSSL** aktif untuk subdomain; HSTS dikirim otomatis saat HTTPS.
 
 ## Setelah setiap deploy
@@ -33,7 +33,7 @@ Git Version Control cPanel (deployment `manrisk.semestateknologiutama.com` → `
 
 ## Hardening produksi (sudah diterapkan)
 
-- `.env` produksi: `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, `SESSION_ENCRYPT=true`, `SESSION_COOKIE=__Host-manrisk_session`, `TRUSTED_PROXIES` hanya alamat lokal/privat, izin berkas `0600`.
+- `.env` produksi: `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, `SESSION_ENCRYPT=true`, `SESSION_COOKIE=__Host-bprrisk_session`, `TRUSTED_PROXIES` hanya alamat lokal/privat, izin berkas `0600`.
 - Sandi bawaan seed diganti sandi acak per akun dengan `php artisan manrisk:rotate-passwords --only=<email> ... --disable-others --out=<berkas>`; semua akun wajib mengganti sandi saat masuk pertama. Hapus berkas keluaran setelah sandi dibagikan.
 - Docroot hanya `public/`; `.htaccess` menolak dotfile dan eksekusi PHP selain `index.php`, memaksa HTTPS.
 - Antivirus unggahan opsional: isi `MR_CLAMAV_PATH` (mis. `/usr/bin/clamscan`) bila tersedia di server.

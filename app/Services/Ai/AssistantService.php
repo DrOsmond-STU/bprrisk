@@ -12,7 +12,8 @@ use App\Models\Incident;
 use App\Models\Objective;
 use App\Models\RiskCategory;
 use App\Models\Risk;
-use App\Models\RmiAssessment;
+use App\Models\RiskProfile;
+use App\Support\Ojk;
 use App\Models\Scope;
 use App\Models\User;
 use App\Services\AiService;
@@ -41,7 +42,7 @@ class AssistantService
         'evaluation' => ['Evaluasi risiko', ['summary' => 'Analisis evaluasi vs appetite', 'limit' => 'Pemakaian risk limit']],
         'residual' => ['Monitoring residual', ['changes' => 'Risiko yang memburuk', 'summary' => 'Analisis tren residual']],
         'reviews' => ['Risk review', ['summary' => 'Status review periode ini', 'priority' => 'Risiko yang harus direview dulu']],
-        'context' => ['Konteks & konsultasi', ['summary' => 'Ringkas konteks & KKS', 'kks' => 'Telaah kajian KKS']],
+        'context' => ['Konteks & konsultasi', ['summary' => 'Ringkas konteks & kajian PAB', 'pab' => 'Telaah kajian Produk/Aktivitas Baru']],
         'criteria' => ['Kriteria & taksonomi', ['summary' => 'Analisis appetite & taksonomi', 'limit' => 'Kategori dekat batas']],
         'action_plans' => ['Mitigasi & action plan', ['summary' => 'Analisis status action plan', 'overdue' => 'Tindak lanjut yang terlambat', 'budget' => 'Anggaran vs realisasi']],
         'action_plan' => ['Detail action plan', ['next' => 'Langkah berikutnya', 'effect' => 'Dampak ke skor risiko']],
@@ -55,16 +56,16 @@ class AssistantService
         'alerts' => ['Peringatan', ['priority' => 'Prioritaskan peringatan', 'summary' => 'Ringkas peringatan']],
         'objectives' => ['Pemetaan sasaran', ['summary' => 'Sasaran yang paling berisiko', 'gaps' => 'Sasaran tanpa risiko']],
         'units' => ['Struktur organisasi', ['summary' => 'Profil risiko per unit', 'priority' => 'Unit yang perlu perhatian']],
-        'framework' => ['Kerangka ISO 31000', ['summary' => 'Analisis kesenjangan kerangka', 'priority' => 'Butir yang harus dibenahi dulu']],
-        'rmi' => ['Risk Maturity Index', ['summary' => 'Analisis tingkat kematangan', 'improve' => 'Rekomendasi peningkatan']],
-        'rmi_assessment' => ['Penilaian RMI', ['summary' => 'Analisis skor per dimensi', 'improve' => 'Parameter yang harus ditingkatkan']],
+        'framework' => ['Pilar POJK & ISO 31000', ['summary' => 'Analisis kesenjangan pilar POJK & kerangka', 'priority' => 'Butir yang harus dibenahi dulu']],
+        'profiles' => ['Profil Risiko', ['summary' => 'Analisis tren profil risiko', 'improve' => 'Rekomendasi perbaikan KPMR']],
+        'risk_profile' => ['Penilaian profil risiko', ['summary' => 'Analisis tingkat risiko per jenis', 'improve' => 'Jenis risiko yang harus diperbaiki']],
         'approvals' => ['Persetujuan', ['summary' => 'Analisis antrean persetujuan', 'priority' => 'Pengajuan yang harus diputuskan dulu']],
         'reports' => ['Laporan', ['draft' => 'Draf naskah laporan', 'summary' => 'Poin penting untuk laporan']],
         'documents' => ['Dokumen & bukti', ['summary' => 'Analisis dokumen', 'expiring' => 'Dokumen kedaluwarsa']],
         'audit' => ['Audit trail', ['summary' => 'Ringkas aktivitas 30 hari', 'anomaly' => 'Aktivitas yang perlu dicek']],
         'users' => ['Pengguna & akun', ['summary' => 'Analisis akun & peran', 'security' => 'Rekomendasi keamanan akun']],
         'settings' => ['Pengaturan organisasi', ['summary' => 'Jelaskan pengaturan', 'security' => 'Rekomendasi kebijakan']],
-        'general' => ['ManRisk ERM', ['summary' => 'Ringkas kondisi risiko', 'help' => 'Apa yang bisa saya lakukan di sini?']],
+        'general' => ['BPR RISK MANAJEMEN SISTEM', ['summary' => 'Ringkas kondisi risiko', 'help' => 'Apa yang bisa saya lakukan di sini?']],
     ];
 
     /** Modul yang dibatasi peran (sama dengan rute halamannya). */
@@ -86,7 +87,7 @@ class AssistantService
         'kri' => 'Usulkan 2–3 KRI beserta satuan, frekuensi, arah, ambang waspada dan kritis.',
         'guide' => 'Berikan panduan langkah demi langkah mengisi formulir risiko (konteks, penyebab–peristiwa–dampak, skor, eksposur, target).',
         'statement' => 'Berikan 2 contoh pernyataan risiko yang baik (penyebab → peristiwa → dampak) relevan dengan kategori organisasi.',
-        'kks' => 'Telaah kajian Kegiatan Korporasi Signifikan: kelengkapan, risiko utama, dan hal yang perlu diputuskan organ pemutus.',
+        'pab' => 'Telaah kajian Produk dan Aktivitas Baru: kelengkapan kajian, risiko utama per jenis risiko OJK, kesiapan SOP/sistem, dan hal yang perlu diputuskan Direksi sebelum peluncuran.',
         'overdue' => 'Analisis item yang terlambat: penyebab umum, dampaknya ke risiko, dan langkah eskalasi/tindak lanjut.',
         'budget' => 'Analisis anggaran vs realisasi biaya, efisiensi, dan action plan yang perlu ditinjau.',
         'next' => 'Sarankan langkah berikutnya agar action plan selesai tepat waktu, termasuk bukti yang perlu diunggah.',
@@ -105,7 +106,7 @@ class AssistantService
         'expiring' => 'Daftar dokumen yang kedaluwarsa/akan kedaluwarsa dan tindakan pembaruannya.',
         'anomaly' => 'Cari pola aktivitas yang tidak biasa (penghapusan, perubahan massal) yang perlu diperiksa.',
         'security' => 'Beri rekomendasi keamanan dan tata kelola akun/pengaturan berdasarkan data.',
-        'help' => 'Jelaskan fitur ManRisk ERM yang relevan dan cara memanfaatkannya, termasuk AI Analitik untuk membuat dashboard.',
+        'help' => 'Jelaskan fitur BPR RISK MANAJEMEN SISTEM yang relevan dan cara memanfaatkannya, termasuk AI Analitik untuk membuat dashboard.',
     ];
 
     public function __construct(private Datasets $data, private AiService $ai)
@@ -139,7 +140,7 @@ class AssistantService
         $task = $action ? (self::ACTION_TASKS[$action] ?? self::ACTION_TASKS['summary']) : null;
         $question = $question ? trim(mb_substr(strip_tags($question), 0, 1500)) : null;
         $userMsg = $question ?: ($actionLabel . '. ' . $task);
-        $system = "Anda adalah AI Assistant ManRisk ERM (manajemen risiko ISO 31000:2018 dan PER-2/MBU/03/2023) yang tertanam di halaman \"{$label}\"."
+        $system = "Anda adalah AI Assistant BPR RISK MANAJEMEN SISTEM (manajemen risiko ISO 31000:2018 untuk BPR/BPR Syariah sesuai POJK 13/POJK.03/2015 dan POJK 23/POJK.03/2018) yang tertanam di halaman \"{$label}\"."
             . " Jawab dalam Bahasa Indonesia, ringkas dan terstruktur (markdown: poin, heading kecil bila perlu). Gunakan HANYA data halaman di bawah;"
             . ' bila data tidak cukup, katakan apa yang kurang. Sebut kode objek (mis. R-2026-001, AP-2026-003) agar dapat ditautkan.'
             . ' Hasil Anda adalah saran; keputusan tetap pada pemilik risiko dan pejabat berwenang.'
@@ -187,8 +188,8 @@ class AssistantService
             'objectives' => $this->objectives(),
             'units' => $this->units(),
             'framework' => $this->framework(),
-            'rmi' => $this->rmi(),
-            'rmi_assessment' => $this->rmiAssessment($id),
+            'profiles' => $this->profiles(),
+            'risk_profile' => $this->profileAssessment($id),
             'approvals' => $this->approvals(),
             'documents' => $this->documents(),
             'audit' => $this->audit(),
@@ -302,7 +303,7 @@ class AssistantService
         $rows = $cats->map(function ($c) use ($risks) {
             $rs = $risks->where('category_id', $c->id);
             $exp = (float) $rs->sum('residual_exposure');
-            return ['kategori' => $c->name, 'kode_bumn' => $c->bumn_code, 'appetite' => $c->appetite, 'tolerance' => $c->tolerance, 'risk_limit' => $c->risk_limit !== null ? (float) $c->risk_limit : null,
+            return ['kategori' => $c->name, 'kode_ojk' => $c->ojk_code, 'appetite' => $c->appetite, 'tolerance' => $c->tolerance, 'risk_limit' => $c->risk_limit !== null ? (float) $c->risk_limit : null,
                 'jumlah_risiko' => $rs->count(), 'melewati_toleransi' => $rs->filter(fn ($r) => $r->residual_score > $c->tolerance)->count(), 'eksposur_residual' => $exp,
                 'pemakaian_limit_persen' => $c->risk_limit ? round($exp / (float) $c->risk_limit * 100) : null];
         })->filter(fn ($r) => $r['jumlah_risiko'] > 0 || $r['risk_limit'])->values();
@@ -403,13 +404,14 @@ class AssistantService
     private function context(): array
     {
         $scopes = Scope::withCount(['factors', 'consultations'])->latest()->limit(50)->get();
-        $kks = $scopes->where('kind', 'kks');
-        return ['halaman' => 'Konteks & konsultasi', 'facts' => ['ruang_lingkup' => $scopes->where('kind', '!=', 'kks')->count(), 'kajian_kks' => $kks->count(), 'faktor_konteks' => $scopes->sum('factors_count'), 'konsultasi' => $scopes->sum('consultations_count')],
-            'lists' => ['kajian_kks' => $kks->take(10)->map(fn ($s) => ['nama' => $s->name, 'jenis' => config('manrisk.kks_types')[$s->kks_type] ?? $s->kks_type, 'nilai_transaksi' => (float) $s->transaction_value, 'organ_pemutus' => config('manrisk.decision_organs')[$s->decision_organ] ?? $s->decision_organ,
-                'tanggal_keputusan' => Datasets::date($s->decision_date)?->format('Y-m-d'), 'kesimpulan_mr' => Str::limit((string) $s->conclusion, 300)])->values()->all(),
-                'ruang_lingkup' => $scopes->where('kind', '!=', 'kks')->take(10)->map(fn ($s) => ['nama' => $s->name, 'periode' => $s->period, 'faktor' => $s->factors_count, 'konsultasi' => $s->consultations_count])->values()->all()],
-            'insights' => array_values(array_filter([$kks->whereNull('conclusion')->count() ? $kks->whereNull('conclusion')->count() . ' kajian KKS belum memiliki kesimpulan fungsi manajemen risiko.' : null, $scopes->where('factors_count', 0)->count() ? $scopes->where('factors_count', 0)->count() . ' ruang lingkup belum memiliki faktor konteks (SWOT).' : null])),
-            'recs' => ['Lengkapi kesimpulan MR dan tautkan register risiko pada setiap kajian KKS sebelum diajukan ke organ pemutus.', 'Pastikan setiap ruang lingkup memiliki faktor internal/eksternal dan catatan konsultasi pemangku kepentingan.'], 'refs' => []];
+        $pab = $scopes->where('kind', 'pab');
+        $organs = config('manrisk.ojk.pab_organs');
+        return ['halaman' => 'Konteks & konsultasi', 'facts' => ['ruang_lingkup' => $scopes->where('kind', '!=', 'pab')->count(), 'kajian_produk_aktivitas_baru' => $pab->count(), 'faktor_konteks' => $scopes->sum('factors_count'), 'konsultasi' => $scopes->sum('consultations_count')],
+            'lists' => ['kajian_pab' => $pab->take(10)->map(fn ($s) => ['nama' => $s->name, 'jenis' => config('manrisk.ojk.pab_types')[$s->pab_type] ?? $s->pab_type, 'perkiraan_nilai' => (float) $s->transaction_value, 'disetujui_oleh' => $organs[$s->decision_organ] ?? $s->decision_organ,
+                'tanggal_persetujuan' => Datasets::date($s->decision_date)?->format('Y-m-d'), 'kesimpulan_mr' => Str::limit((string) $s->conclusion, 300)])->values()->all(),
+                'ruang_lingkup' => $scopes->where('kind', '!=', 'pab')->take(10)->map(fn ($s) => ['nama' => $s->name, 'periode' => $s->period, 'faktor' => $s->factors_count, 'konsultasi' => $s->consultations_count])->values()->all()],
+            'insights' => array_values(array_filter([$pab->whereNull('conclusion')->count() ? $pab->whereNull('conclusion')->count() . ' kajian produk/aktivitas baru belum memiliki kesimpulan fungsi manajemen risiko.' : null, $pab->whereNull('decision_date')->count() ? $pab->whereNull('decision_date')->count() . ' kajian produk/aktivitas baru belum memiliki tanggal persetujuan.' : null, $scopes->where('factors_count', 0)->count() ? $scopes->where('factors_count', 0)->count() . ' ruang lingkup belum memiliki faktor konteks (SWOT).' : null])),
+            'recs' => ['Lengkapi kesimpulan SKMR/Pejabat Eksekutif MR dan tautkan register risiko pada setiap kajian produk/aktivitas baru sebelum diajukan ke Direksi.', 'Pastikan produk/aktivitas baru tercantum dalam Rencana Bisnis Bank dan dilaporkan kepada OJK sesuai ketentuan.', 'Pastikan setiap ruang lingkup memiliki faktor internal/eksternal dan catatan konsultasi pemangku kepentingan.'], 'refs' => []];
     }
 
     private function actionPlans(): array
@@ -618,35 +620,45 @@ class AssistantService
         $items = FrameworkItem::orderBy('clause')->get();
         $st = ['met' => 'Terpenuhi', 'partial' => 'Sebagian', 'unmet' => 'Belum'];
         $gaps = $items->where('status', '!=', 'met')->sortBy(fn ($i) => $i->status === 'unmet' ? 0 : 1);
-        return ['halaman' => 'Kerangka ISO 31000', 'facts' => ['butir' => $items->count(), 'per_status' => $this->countBy($items, fn ($i) => $st[$i->status] ?? $i->status), 'kepatuhan_persen' => $items->count() ? round($items->where('status', 'met')->count() / $items->count() * 100) : null],
+        return ['halaman' => 'Pilar POJK & ISO 31000', 'facts' => ['butir' => $items->count(), 'per_status' => $this->countBy($items, fn ($i) => $st[$i->status] ?? $i->status), 'kepatuhan_persen' => $items->count() ? round($items->where('status', 'met')->count() / $items->count() * 100) : null],
             'lists' => ['kesenjangan' => $gaps->take(15)->map(fn ($i) => ['klausul' => $i->clause, 'kelompok' => $i->group, 'judul' => $i->title, 'status' => $st[$i->status] ?? $i->status, 'modul' => $i->module, 'catatan' => Str::limit((string) $i->note, 120)])->values()->all()],
             'insights' => [$gaps->where('status', 'unmet')->count() . ' butir belum terpenuhi dan ' . $gaps->where('status', 'partial')->count() . ' sebagian.'],
             'recs' => ['Dahulukan butir kerangka (klausul 5) karena menjadi dasar proses.', 'Tautkan setiap butir ke bukti di menu Dokumen & Bukti sebelum diubah menjadi Terpenuhi.'], 'refs' => []];
     }
 
-    private function rmi(): array
+    private function profiles(): array
     {
-        $a = RmiAssessment::orderByDesc('year')->limit(10)->get();
-        $phases = config('manrisk.rmi.phases');
-        $last = $a->where('status', 'final')->first();
-        return ['halaman' => 'Risk Maturity Index', 'facts' => ['penilaian' => $a->count(), 'indeks_final_terakhir' => $last?->score, 'fase' => $last?->phase ? ($phases[$last->phase]['label'] ?? $last->phase) : null, 'internal_tahun_ini' => $a->where('year', now()->year)->where('type', 'internal')->count() > 0,
-            'independen_3_tahun_terakhir' => $a->where('type', 'independent')->where('year', '>=', now()->year - 2)->count() > 0],
-            'lists' => ['riwayat' => $a->map(fn ($x) => ['tahun' => $x->year, 'jenis' => $x->type === 'independent' ? 'Independen' : 'Internal', 'status' => $x->status, 'indeks' => $x->score, 'fase' => $x->phase ? ($phases[$x->phase]['label'] ?? $x->phase) : null])->values()->all(), 'batas_fase' => collect($phases)->map(fn ($p) => $p['label'] . ' ≤ ' . $p['max'])->values()->all()],
-            'insights' => array_values(array_filter([$last ? "Indeks final terakhir {$last->score} ({$last->year})." : 'Belum ada penilaian RMI final.', !$a->where('year', now()->year)->where('type', 'internal')->count() ? 'Penilaian internal tahun berjalan belum dibuat (wajib setiap tahun).' : null, !$a->where('type', 'independent')->where('year', '>=', now()->year - 2)->count() ? 'Penilaian independen belum dilakukan dalam 3 tahun terakhir.' : null])),
-            'recs' => ['improve' => ['Fokus pada dimensi dengan skor terendah dan tetapkan target fase tahun depan.', 'Lengkapi bukti untuk setiap parameter agar skor dapat dipertanggungjawabkan saat penilaian independen.']], 'refs' => []];
+        if (!$this->data->user()->can('viewAny', RiskProfile::class)) {
+            throw new AuthorizationException('Profil risiko memuat data seluruh bank dan di luar cakupan akses Anda.');
+        }
+        $rows = RiskProfile::with('items')->orderByDesc('year')->orderByDesc('semester')->limit(10)->get();
+        $lv = config('manrisk.ojk.level_ratings');
+        $types = config('manrisk.ojk.risk_types');
+        $last = $rows->where('status', 'final')->first();
+        $label = fn ($v) => $v ? "{$v} ({$lv[$v]})" : null;
+        $org = $this->data->user()->organization;
+        return ['halaman' => 'Profil Risiko', 'facts' => ['jenis_bank' => config('manrisk.ojk.bank_types')[Ojk::bankType($org)], 'regulasi' => Ojk::regulation($org)['code'], 'penilaian' => $rows->count(), 'komposit_final_terakhir' => $last ? $label($last->composite()) : null, 'posisi_terakhir' => $last?->label()],
+            'lists' => ['riwayat' => $rows->map(fn ($p) => ['posisi' => $p->label(), 'status' => $p->status, 'komposit' => $label($p->composite())])->values()->all(),
+                'tingkat_risiko_terakhir' => $last ? $last->items->map(fn ($i) => ['jenis' => $types[$i->risk_type]['label'] ?? $i->risk_type, 'inheren' => $i->inherent_rating, 'kpmr' => $i->kpmr_rating, 'tingkat' => $label($i->level)])->values()->all() : []],
+            'insights' => array_values(array_filter([$last ? "Peringkat komposit final terakhir {$label($last->composite())} ({$last->label()})." : 'Belum ada profil risiko final.',
+                $last ? ($last->items->where('level', '>=', 4)->count() ? 'Jenis risiko dengan tingkat Moderate to High atau High: ' . $last->items->where('level', '>=', 4)->map(fn ($i) => $types[$i->risk_type]['label'] ?? $i->risk_type)->implode(', ') . '.' : null) : null])),
+            'recs' => ['improve' => ['Dahulukan perbaikan KPMR pada jenis risiko dengan tingkat risiko tertinggi: perkuat kebijakan dan limit, proses pemantauan, serta pengendalian intern.', 'Pastikan profil risiko posisi Juni dan Desember disusun tepat waktu dan dibahas bersama Direksi serta Dewan Komisaris.']], 'refs' => []];
     }
 
-    private function rmiAssessment(?int $id): array
+    private function profileAssessment(?int $id): array
     {
-        $a = RmiAssessment::with('scores.parameter')->findOrFail((int) $id);
-        $this->authorizeView($a);
-        $dims = config('manrisk.rmi.dimensions');
-        $byDim = $a->scores->filter(fn ($s) => $s->score)->groupBy(fn ($s) => $s->parameter?->dimension)->map(fn ($g, $d) => ['dimensi' => $dims[$d] ?? $d, 'rata_skor' => round((float) $g->avg('score'), 2), 'parameter' => $g->count()])->sortBy('rata_skor')->values();
-        $low = $a->scores->filter(fn ($s) => $s->score && $s->score <= 2)->map(fn ($s) => ['kode' => $s->parameter?->code, 'parameter' => Str::limit((string) $s->parameter?->name, 90), 'skor' => $s->score, 'bukti' => $s->evidence ? 'ada' : 'belum'])->values();
-        $missing = $a->scores->whereNull('score')->count();
-        return ['halaman' => "Penilaian RMI {$a->year}", 'facts' => ['tahun' => $a->year, 'jenis' => $a->type, 'status' => $a->status, 'indeks' => $a->score, 'parameter_belum_dinilai' => $missing], 'lists' => ['per_dimensi' => $byDim->all(), 'parameter_skor_rendah' => $low->take(12)->all()],
-            'insights' => array_values(array_filter([$byDim->first() ? "Dimensi terendah: {$byDim->first()['dimensi']} ({$byDim->first()['rata_skor']})." : null, $missing ? "{$missing} parameter belum dinilai." : null])),
-            'recs' => ['improve' => ['Susun rencana peningkatan untuk parameter dengan skor ≤ 2 beserta PIC dan target tahun depan.', 'Lengkapi bukti untuk setiap skor sebelum memfinalkan penilaian.']], 'refs' => []];
+        $p = RiskProfile::with('items')->findOrFail((int) $id);
+        $this->authorizeView($p);
+        $lv = config('manrisk.ojk.level_ratings');
+        $types = config('manrisk.ojk.risk_types');
+        $rows = $p->items->map(fn ($i) => ['jenis' => $types[$i->risk_type]['label'] ?? $i->risk_type, 'wajib' => $i->mandatory, 'inheren' => $i->inherent_rating ? $i->inherent_rating . ' ' . config('manrisk.ojk.inherent_ratings')[$i->inherent_rating] : null,
+            'kpmr' => $i->kpmr_rating ? $i->kpmr_rating . ' ' . config('manrisk.ojk.kpmr_ratings')[$i->kpmr_rating] : null, 'tingkat' => $i->level ? "{$i->level} {$lv[$i->level]}" : null, 'register' => $i->register,
+            'analisis_inheren' => Str::limit((string) $i->inherent_analysis, 300), 'analisis_kpmr' => Str::limit((string) $i->kpmr_analysis, 300)])->values();
+        $missing = $p->items->filter(fn ($i) => $i->mandatory && !$i->level)->count();
+        $worst = $p->items->sortByDesc('level')->first();
+        return ['halaman' => $p->label(), 'facts' => ['posisi' => $p->label(), 'status' => $p->status, 'komposit_perhitungan' => $p->composite_rating, 'komposit_ditetapkan' => $p->composite_final, 'jenis_risiko_wajib_belum_dinilai' => $missing], 'lists' => ['per_jenis_risiko' => $rows->all()],
+            'insights' => array_values(array_filter([$worst?->level ? 'Tingkat risiko tertinggi: ' . ($types[$worst->risk_type]['label'] ?? $worst->risk_type) . " ({$worst->level} {$lv[$worst->level]})." : null, $missing ? "{$missing} jenis risiko wajib belum lengkap dinilai." : null])),
+            'recs' => ['improve' => ['Untuk jenis risiko dengan KPMR Fair atau lebih buruk, susun rencana tindak per pilar (pengawasan aktif, kebijakan & limit, proses & SIM, pengendalian intern) lengkap dengan PIC dan target semester berikutnya.', 'Pastikan analisis inheren didukung data (rasio NPL/NPF, konsentrasi, likuiditas, pelanggaran, keluhan) sebelum difinalkan.']], 'refs' => []];
     }
 
     private function approvals(): array

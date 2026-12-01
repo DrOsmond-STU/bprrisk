@@ -18,7 +18,7 @@ const sendCode = () => router.post('/profile/mfa/send', {}, { preserveScroll: tr
 const enable = () => enableForm.post('/profile/mfa/enable', { preserveScroll: true, onSuccess: () => { enableForm.reset(); codeSent.value = false; } });
 const askPw = (a) => { pwAction.value = a; pwForm.reset(); pwForm.clearErrors(); };
 const runPw = () => pwForm.post(`/profile/mfa/${pwAction.value}`, { preserveScroll: true, onSuccess: () => { pwAction.value = null; pwForm.reset(); } });
-const codesText = () => `Kode pemulihan ManRisk ERM — ${props.user.email}\nSetiap kode hanya dapat dipakai sekali.\n\n${(props.recovery_codes || []).join('\n')}\n`;
+const codesText = () => `Kode pemulihan BPR RISK MANAJEMEN SISTEM — ${props.user.email}\nSetiap kode hanya dapat dipakai sekali.\n\n${(props.recovery_codes || []).join('\n')}\n`;
 const copied = ref(false);
 const copyCodes = async () => { try { await navigator.clipboard.writeText(codesText()); copied.value = true; } catch (e) { copied.value = false; } };
 const downloadCodes = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([codesText()], { type: 'text/plain' })); a.download = 'kode-pemulihan-manrisk.txt'; a.click(); URL.revokeObjectURL(a.href); };
@@ -34,7 +34,7 @@ const downloadCodes = () => { const a = document.createElement('a'); a.href = UR
     <div class="card" style="grid-column:span 6"><div class="card-h"><h3>Keamanan akun</h3></div><div class="card-b"><dl class="kv"><dt>Peran</dt><dd>{{ user.role_label }}</dd><dt>Login terakhir</dt><dd>{{ fmt.datetime(user.last_login_at) }} dari {{ user.last_login_ip || '—' }}</dd><dt>Sandi diganti</dt><dd>{{ fmt.datetime(user.password_changed_at) }}</dd><dt>Sesi aktif</dt><dd>{{ sessions }} perangkat/peramban</dd></dl>
       <h4 style="margin:14px 0 6px">Aktivitas masuk terakhir</h4><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Waktu</th><th>Peristiwa</th><th>IP</th></tr></thead><tbody><tr v-for="(l, i) in logins" :key="i"><td>{{ fmt.datetime(l.created_at) }}</td><td><span class="pill" :class="/failed|locked/.test(l.event) ? 'bad' : 'ok'">{{ l.event }}</span></td><td class="mono">{{ l.ip }}</td></tr></tbody></table></div></div></div>
     <div class="card" style="grid-column:span 12"><div class="card-h"><h3><Icon name="shield" /> Verifikasi dua langkah (MFA)</h3><span class="pill" :class="mfa.active ? 'ok' : 'warn'">{{ mfa.active ? (mfa.required && !mfa.enabled ? 'Aktif — diwajibkan kebijakan' : 'Aktif') : 'Nonaktif' }}</span></div><div class="card-b stack">
-      <p class="muted" style="margin:0">Setelah kata sandi benar, ManRisk mengirim kode 6 digit ke <b>{{ mfa.email }}</b> (berlaku {{ mfa.ttl }} menit). Tanpa kode itu, akun tidak dapat dimasuki meski kata sandi bocor.</p>
+      <p class="muted" style="margin:0">Setelah kata sandi benar, BPR RISK MANAJEMEN SISTEM mengirim kode 6 digit ke <b>{{ mfa.email }}</b> (berlaku {{ mfa.ttl }} menit). Tanpa kode itu, akun tidak dapat dimasuki meski kata sandi bocor.</p>
       <div v-if="!mfa.mail_ready && !mfa.active" class="alert-box warn"><Icon name="alert" /><span>Server email (SMTP) belum dikonfigurasi, sehingga kode belum dapat dikirim. Minta Super Admin mengatur menu <b>Email & SMTP</b>.</span></div>
 
       <div v-if="recovery_codes?.length" class="alert-box warn" style="display:block">

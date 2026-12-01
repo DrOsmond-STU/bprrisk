@@ -53,10 +53,10 @@ class NewFeaturesTest extends TestCase
     public function test_risk_import_preview_and_commit_only_valid_rows(): void
     {
         $head = array_values(ImportService::RISK_COLUMNS);
-        $ok = ['Risiko impor satu', 'A', 'Strategis', 'risk_owner@uji.test', '', 'sebab', 'kejadian', 'akibat', 'internal', 'process', '', 4, 4, 3, 3, 2, 2, 'reduce'];
-        $badUnit = ['Salah unit', 'ZZ', 'Strategis', 'risk_owner@uji.test', '', 'a', 'b', 'c', 'internal', 'process', '', 4, 4, 3, 3, 2, 2, 'reduce'];
-        $badScore = ['Skor salah', 'A', 'Strategis', 'risk_owner@uji.test', '', 'a', 'b', 'c', 'internal', 'process', '', 2, 2, 4, 4, 1, 1, 'reduce'];
-        $outScope = ['Unit B', 'B', 'Strategis', 'risk_owner@uji.test', '', 'a', 'b', 'c', 'internal', 'process', '', 4, 4, 3, 3, 2, 2, 'reduce'];
+        $ok = ['Risiko impor satu', 'A', 'Risiko Stratejik', 'risk_owner@uji.test', '', 'sebab', 'kejadian', 'akibat', 'internal', 'process', '', 4, 4, 3, 3, 2, 2, 'reduce'];
+        $badUnit = ['Salah unit', 'ZZ', 'Risiko Stratejik', 'risk_owner@uji.test', '', 'a', 'b', 'c', 'internal', 'process', '', 4, 4, 3, 3, 2, 2, 'reduce'];
+        $badScore = ['Skor salah', 'A', 'Risiko Stratejik', 'risk_owner@uji.test', '', 'a', 'b', 'c', 'internal', 'process', '', 2, 2, 4, 4, 1, 1, 'reduce'];
+        $outScope = ['Unit B', 'B', 'Risiko Stratejik', 'risk_owner@uji.test', '', 'a', 'b', 'c', 'internal', 'process', '', 4, 4, 3, 3, 2, 2, 'reduce'];
         $this->as('risk_officer')->get('/import/risk')->assertOk();
         $this->as('risk_officer')->get('/import/risk/template')->assertOk()->assertDownload('templat-impor-risk.xlsx');
         $r = $this->as('risk_officer')->post('/import/risk/preview', ['file' => $this->xlsx([$head, $ok, $badUnit, $badScore, $outScope])]);

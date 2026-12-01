@@ -24,7 +24,7 @@ class AuditController extends Controller
             'logs' => $page->through(fn ($l) => ['live' => isset($alive["{$l->subject_type}:{$l->subject_id}"]), 'id' => $l->id, 'action' => $l->action, 'subject' => class_basename($l->subject_type),
                 // alias morph (risk, action_plan, …) untuk menautkan baris ke halaman objeknya
                 'kind' => str_contains((string) $l->subject_type, '\\') ? Relation::getMorphAlias($l->subject_type) : $l->subject_type, 'subject_id' => $l->subject_id, 'label' => $l->subject_label, 'changes' => $l->changes, 'context' => $l->context, 'ip' => $l->ip, 'created_at' => $l->created_at, 'user' => $l->user?->name]),
-            'filters' => $f,
+            'filters' => (object) $f,
             'actions' => AuditLog::where('organization_id', $org)->select('action')->distinct()->orderBy('action')->pluck('action'),
             'subjects' => AuditLog::where('organization_id', $org)->select('subject_type')->distinct()->pluck('subject_type')->map(fn ($s) => class_basename($s))->unique()->sort()->values(),
             'users' => $this->userOptions(),
