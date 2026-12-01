@@ -2,10 +2,11 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://manajemenrisikobpr.semestateknologiutama.com/</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
     <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/dashboard.webp</image:loc><image:title>Risk Dashboard aplikasi manajemen risiko BPR</image:title></image:image>
+    <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/offices.webp</image:loc><image:title>Perbandingan kantor pusat dan kantor cabang BPR, laporan konsolidasi</image:title></image:image>
     <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/risk-profile.webp</image:loc><image:title>Penilaian profil risiko BPR inheren x KPMR</image:title></image:image>
     <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/kri.webp</image:loc><image:title>KRI rasio BPR: NPL, LDR, cash ratio, KPMM</image:title></image:image>
     <image:image><image:loc>https://manajemenrisikobpr.semestateknologiutama.com/assets/img/pab.webp</image:loc><image:title>Kajian risiko produk dan aktivitas baru BPR</image:title></image:image>
