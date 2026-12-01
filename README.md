@@ -1,4 +1,4 @@
-# ManRisk ERM
+# BPR RISK MANAJEMEN SISTEM
 
 Aplikasi manajemen risiko terintegrasi berbasis **ISO 31000:2018** untuk PT Semesta Teknologi Utama.
 Stack: **Laravel 13 (PHP 8.3) · MySQL/MariaDB · Inertia.js 2 + Vue 3 · Vite · ECharts**.

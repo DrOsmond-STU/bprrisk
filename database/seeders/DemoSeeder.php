@@ -379,7 +379,7 @@ class DemoSeeder extends Seeder
                 $subject = $this->controls[$doc['ref']];
             }
             $name = 'demo-' . ($i + 1) . '.pdf';
-            $pdf = $this->pdf($doc['n'], "Dokumen demo ManRisk ERM — {$doc['type']} — {$doc['v']} — " . ($doc['by'] ?? ''));
+            $pdf = $this->pdf($doc['n'], "Dokumen demo BPR RISK MANAJEMEN SISTEM — {$doc['type']} — {$doc['v']} — " . ($doc['by'] ?? ''));
             Storage::disk('local')->put("$dir/$name", $pdf);
             $this->mk(Document::class, ['subject_type' => $subject?->getMorphClass(), 'subject_id' => $subject?->getKey(), 'type' => $type[$doc['type']] ?? 'evidence', 'title' => $doc['n'], 'version' => (int) preg_replace('/\D/', '', explode('.', $doc['v'])[0]) ?: 1,
                 'path' => "$dir/$name", 'original_name' => preg_replace('/[^\w .()\-]/u', '_', $doc['n']) . '.pdf', 'mime' => 'application/pdf', 'size' => strlen($pdf), 'hash' => hash('sha256', $pdf), 'uploaded_by' => auth()->id(),

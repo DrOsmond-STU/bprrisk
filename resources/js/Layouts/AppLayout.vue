@@ -29,7 +29,7 @@ const crumb = computed(() => {
   for (const g of NAV) for (const it of g.items) if (isOn(it[1])) return { group: g.g, label: it[2] };
   if (current.value.startsWith('/profile')) return { group: 'Akun', label: 'Profil & preferensi' };
   if (current.value.startsWith('/password')) return { group: 'Akun', label: 'Ganti kata sandi' };
-  return { group: 'ManRisk', label: 'Halaman' };
+  return { group: 'BPR RISK MANAJEMEN SISTEM', label: 'Halaman' };
 });
 const badgeFor = (name) => (name === 'approvals.index' ? badges.value.approvals : name === 'alerts.index' ? badges.value.alerts : 0);
 
@@ -43,7 +43,7 @@ router.on('navigate', () => { navOpen.value = false; menuOpen.value = false; });
 <template>
   <div class="app">
     <aside class="side" :class="{ open: navOpen }" aria-label="Navigasi utama">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><i v-for="(k, i) in ['l', 'm', 'h', 'm', 'h', 'vh', 'h', 'vh', 'vh']" :key="i" :style="`background:var(--lv-${k})`"></i></span><span><b>ManRisk</b><small>ERM · ISO 31000:2018</small></span></div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i v-for="(k, i) in ['l', 'm', 'h', 'm', 'h', 'vh', 'h', 'vh', 'vh']" :key="i" :style="`background:var(--lv-${k})`"></i></span><span><b>BPR RISK</b><small>MANAJEMEN SISTEM · ISO 31000:2018</small></span></div>
       <nav class="nav">
         <div v-for="g in NAV" :key="g.g" class="nav-g" v-show="g.items.some(allowed)">
           <span>{{ g.g }}</span>

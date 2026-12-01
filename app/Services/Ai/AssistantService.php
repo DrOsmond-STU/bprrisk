@@ -64,7 +64,7 @@ class AssistantService
         'audit' => ['Audit trail', ['summary' => 'Ringkas aktivitas 30 hari', 'anomaly' => 'Aktivitas yang perlu dicek']],
         'users' => ['Pengguna & akun', ['summary' => 'Analisis akun & peran', 'security' => 'Rekomendasi keamanan akun']],
         'settings' => ['Pengaturan organisasi', ['summary' => 'Jelaskan pengaturan', 'security' => 'Rekomendasi kebijakan']],
-        'general' => ['ManRisk ERM', ['summary' => 'Ringkas kondisi risiko', 'help' => 'Apa yang bisa saya lakukan di sini?']],
+        'general' => ['BPR RISK MANAJEMEN SISTEM', ['summary' => 'Ringkas kondisi risiko', 'help' => 'Apa yang bisa saya lakukan di sini?']],
     ];
 
     /** Modul yang dibatasi peran (sama dengan rute halamannya). */
@@ -105,7 +105,7 @@ class AssistantService
         'expiring' => 'Daftar dokumen yang kedaluwarsa/akan kedaluwarsa dan tindakan pembaruannya.',
         'anomaly' => 'Cari pola aktivitas yang tidak biasa (penghapusan, perubahan massal) yang perlu diperiksa.',
         'security' => 'Beri rekomendasi keamanan dan tata kelola akun/pengaturan berdasarkan data.',
-        'help' => 'Jelaskan fitur ManRisk ERM yang relevan dan cara memanfaatkannya, termasuk AI Analitik untuk membuat dashboard.',
+        'help' => 'Jelaskan fitur BPR RISK MANAJEMEN SISTEM yang relevan dan cara memanfaatkannya, termasuk AI Analitik untuk membuat dashboard.',
     ];
 
     public function __construct(private Datasets $data, private AiService $ai)
@@ -139,7 +139,7 @@ class AssistantService
         $task = $action ? (self::ACTION_TASKS[$action] ?? self::ACTION_TASKS['summary']) : null;
         $question = $question ? trim(mb_substr(strip_tags($question), 0, 1500)) : null;
         $userMsg = $question ?: ($actionLabel . '. ' . $task);
-        $system = "Anda adalah AI Assistant ManRisk ERM (manajemen risiko ISO 31000:2018 dan PER-2/MBU/03/2023) yang tertanam di halaman \"{$label}\"."
+        $system = "Anda adalah AI Assistant BPR RISK MANAJEMEN SISTEM (manajemen risiko ISO 31000:2018 dan PER-2/MBU/03/2023) yang tertanam di halaman \"{$label}\"."
             . " Jawab dalam Bahasa Indonesia, ringkas dan terstruktur (markdown: poin, heading kecil bila perlu). Gunakan HANYA data halaman di bawah;"
             . ' bila data tidak cukup, katakan apa yang kurang. Sebut kode objek (mis. R-2026-001, AP-2026-003) agar dapat ditautkan.'
             . ' Hasil Anda adalah saran; keputusan tetap pada pemilik risiko dan pejabat berwenang.'

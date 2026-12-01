@@ -31,16 +31,16 @@ class AlertNotification extends Notification implements ShouldQueue
     {
         $severity = ['critical' => 'KRITIS', 'warning' => 'PERINGATAN', 'info' => 'INFO'][$this->alert->severity] ?? 'INFO';
         $mail = (new MailMessage())
-            ->subject("[ManRisk] {$severity}: " . mb_substr($this->alert->title, 0, 120))
+            ->subject("[BPR RISK] {$severity}: " . mb_substr($this->alert->title, 0, 120))
             ->greeting("Halo {$notifiable->name},")
             ->line($this->alert->title);
         if ($this->alert->message) {
             $mail->line($this->alert->message);
         }
         if ($this->alert->link) {
-            $mail->action('Buka di ManRisk', url($this->alert->link));
+            $mail->action('Buka di BPR RISK MANAJEMEN SISTEM', url($this->alert->link));
         }
-        return $mail->line('Pesan ini dikirim otomatis oleh ManRisk ERM.');
+        return $mail->line('Pesan ini dikirim otomatis oleh BPR RISK MANAJEMEN SISTEM.');
     }
 
     public function toArray(object $notifiable): array

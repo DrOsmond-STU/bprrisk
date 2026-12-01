@@ -15,7 +15,7 @@ class SecurityNoticeMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: '[ManRisk] ' . $this->title);
+        return new Envelope(subject: '[BPR RISK] ' . $this->title);
     }
 
     public function content(): Content

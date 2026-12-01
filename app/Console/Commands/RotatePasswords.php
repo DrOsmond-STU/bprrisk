@@ -23,7 +23,7 @@ class RotatePasswords extends Command
     {
         $only = array_map('strtolower', (array) $this->option('only'));
         $out = $this->option('out') ?: storage_path('app/private/credentials-' . now()->format('YmdHis') . '.txt');
-        $lines = ['# ManRisk — sandi sementara ' . now()->toDateTimeString() . ' (wajib diganti saat masuk pertama). HAPUS berkas ini setelah dibagikan.'];
+        $lines = ['# BPR RISK MANAJEMEN SISTEM — sandi sementara ' . now()->toDateTimeString() . ' (wajib diganti saat masuk pertama). HAPUS berkas ini setelah dibagikan.'];
         foreach (User::withoutGlobalScopes()->orderBy('id')->get() as $u) {
             $listed = !$only || in_array(strtolower($u->email), $only, true);
             if (!$listed && !$this->option('disable-others')) {

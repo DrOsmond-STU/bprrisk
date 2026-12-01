@@ -89,7 +89,7 @@ class AnalyticsPlanner
     {
         $schema = json_encode($this->engine->datasets()->schema(), JSON_UNESCAPED_UNICODE);
         return <<<TXT
-Anda adalah perancang dashboard untuk aplikasi manajemen risiko ManRisk ERM (ISO 31000, PER-2/MBU/03/2023).
+Anda adalah perancang dashboard untuk aplikasi manajemen risiko BPR RISK MANAJEMEN SISTEM (ISO 31000, PER-2/MBU/03/2023).
 Ubah permintaan pengguna menjadi spesifikasi dashboard. Anda TIDAK melihat data; aplikasi yang menghitung.
 Balas HANYA JSON tanpa penjelasan:
 {"title":"judul dashboard","widgets":[{"type":"kpi|bar|hbar|line|pie|table","title":"judul singkat","dataset":"<kunci dataset>","metric":"count|sum:<measure>|avg:<measure>|max:<measure>|min:<measure>","group":"<dimension>|null","series":"<dimension kedua>|null","time":{"field":"<date>","bucket":"month|quarter|year"}|null,"filters":{"<dimension>":["nilai"]},"range":{"last_months":12}|{"year":2026}|{},"list":false,"sort":"desc|asc","limit":10}]}

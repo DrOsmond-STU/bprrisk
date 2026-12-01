@@ -13,5 +13,5 @@
 <tr><td>{{ $s['name'] }}</td><td>{{ $s['position'] }}</td><td class="num">{{ $s['n'] }}</td><td>{{ \Illuminate\Support\Carbon::parse($s['at'])->format('d/m/Y H:i') }}</td><td>{{ $s['ip'] ?? '—' }}</td></tr>
 @endforeach
 </tbody></table>
-<p class="meta">Tanda tangan elektronik sederhana: identitas pengguna yang masuk, waktu server, dan alamat IP tercatat pada sistem ManRisk dan audit trail.</p>
+<p class="meta">Tanda tangan elektronik sederhana: identitas pengguna yang masuk, waktu server, dan alamat IP tercatat pada BPR RISK MANAJEMEN SISTEM dan audit trail.</p>
 @endsection

@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "semesta/manrisk-erm",
     "type": "project",
-    "description": "ManRisk ERM — Integrated Enterprise Risk Management Platform (ISO 31000:2018)",
+    "description": "BPR RISK MANAJEMEN SISTEM — Integrated Enterprise Risk Management Platform (ISO 31000:2018)",
     "keywords": [
         "laravel",
         "framework"

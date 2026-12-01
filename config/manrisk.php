@@ -1,10 +1,10 @@
 <?php
 
 /*
- * Konfigurasi aplikasi ManRisk ERM. Nilai yang bersifat kebijakan dapat ditimpa lewat .env.
+ * Konfigurasi aplikasi BPR RISK MANAJEMEN SISTEM. Nilai yang bersifat kebijakan dapat ditimpa lewat .env.
  */
 return [
-    'app_name' => 'ManRisk ERM',
+    'app_name' => 'BPR RISK MANAJEMEN SISTEM',
 
     // Keamanan sesi & kata sandi (spesifikasi §16.1)
     'password_min' => (int) env('MR_PASSWORD_MIN', 10),
