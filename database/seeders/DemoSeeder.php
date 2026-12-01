@@ -378,7 +378,7 @@ class DemoSeeder extends Seeder
         foreach ($this->d['incidents'] as [$code, $date, $loc, $riskCode, $title, $chrono, $cause, $impact, $loss, $response, $corrective, $status]) {
             $risk = $this->risks[$riskCode];
             $incident = Incident::create([
-                'code' => $code, 'occurred_at' => $date . ' ' . sprintf('%02d:%02d:00', $this->between(7, 16), $this->between(0, 59)), 'location' => $loc, 'risk_id' => $risk->id, 'unit_id' => $risk->unit_id, 'title' => $title,
+                'code' => $code, 'occurred_at' => $date . ' ' . sprintf('%02d:%02d:00', $this->between(7, 16), $this->between(0, 59)), 'location' => $loc, 'risk_id' => $risk->id, 'unit_id' => $this->units[$loc] ?? $risk->unit_id, /* unit lokasi kejadian (kantor kas/cabang) bila ada */ 'title' => $title,
                 'chronology' => $chrono, 'cause' => $cause, 'impact' => $impact, 'loss_amount' => $loss * 1e6, 'loss_type' => $loss > 0 ? 'financial' : 'operational',
                 'response' => $response, 'corrective_action' => $corrective, 'status' => $status, 'reported_by' => $risk->owner_id, 'closed_at' => $status === 'closed' ? Carbon::parse($date)->addDays($this->between(5, 25)) : null,
             ]);
@@ -543,14 +543,23 @@ class DemoSeeder extends Seeder
     }
 
     /** Riwayat laporan, pemakaian AI, log autentikasi, dan persetujuan selain risiko baru. */
+    /** Kunci kantor dari nama di data demo: group / hq / nama Kantor Cabang → id unit. */
+    private function officeKey(string $office): string
+    {
+        return in_array($office, ['group', 'hq'], true) ? $office : (string) $this->units[$office];
+    }
+
     private function seedHistory(): void
     {
         $by = fn ($role) => $this->user($role);
-        $jobs = [['executive', 'pdf', 'management', 3], ['register', 'xlsx', 'risk_manager', 6], ['quarterly', 'pdf', 'risk_manager', 9], ['kri', 'xlsx', 'risk_manager', 12],
-            ['profile', 'pdf', 'board', 15], ['action_plans', 'xlsx', 'risk_officer', 18], ['incidents', 'pdf', 'auditor', 22], ['controls', 'pdf', 'auditor', 25], ['top', 'pdf', 'management', 31]];
-        foreach ($jobs as [$type, $format, $role, $days]) {
+        // [jenis, format, peran, hari lalu, kantor]
+        $jobs = [['executive', 'pdf', 'management', 3, 'group'], ['register', 'xlsx', 'risk_manager', 6, 'Kantor Cabang Sleman'], ['quarterly', 'pdf', 'risk_manager', 9, 'group'], ['kri', 'xlsx', 'risk_manager', 12, 'group'],
+            ['profile', 'pdf', 'board', 15, 'group'], ['action_plans', 'xlsx', 'risk_officer', 18, 'hq'], ['incidents', 'pdf', 'auditor', 22, 'Kantor Cabang Bantul'], ['controls', 'pdf', 'auditor', 25, 'group'], ['top', 'pdf', 'management', 31, 'group'],
+            ['register', 'pdf', 'risk_manager', 4, 'Kantor Cabang Kulon Progo'], ['executive', 'pdf', 'risk_manager', 8, 'Kantor Cabang Sleman']];
+        foreach ($jobs as [$type, $format, $role, $days, $office]) {
             $at = now()->subDays($days)->setTime($this->between(8, 16), $this->between(0, 59));
-            $this->mk(\App\Models\ReportJob::class, ['user_id' => $by($role)?->id, 'type' => $type, 'format' => $format, 'params' => $type === 'quarterly' ? ['year' => now()->year, 'quarter' => now()->subMonths(2)->quarter] : null,
+            $params = ['office' => $this->officeKey($office)] + ($type === 'quarterly' ? ['year' => now()->year, 'quarter' => now()->subMonths(2)->quarter] : []);
+            $this->mk(\App\Models\ReportJob::class, ['user_id' => $by($role)?->id, 'type' => $type, 'format' => $format, 'params' => $params,
                 'status' => 'done', 'finished_at' => $at->copy()->addSeconds(4), 'created_at' => $at]);
         }
         $features = ['assist:risk', 'assist:dashboard', 'assist:kris', 'assist:risk_profile', 'assist:action_plans', 'explain_score', 'treatment', 'analytics', 'summary', 'assist:context'];
@@ -608,8 +617,9 @@ class DemoSeeder extends Seeder
                 AiDashboard::create(['user_id' => $manager->id, 'title' => $title, 'prompt' => $prompt, 'widgets' => $spec['widgets'], 'shared' => $shared]);
             }
         }
-        foreach ($this->d['schedules'] as [$role, $type, $format, $freq, $day, $to]) {
-            ReportSchedule::create(['user_id' => $this->user($role)->id, 'type' => $type, 'format' => $format, 'frequency' => $freq, 'day' => $day, 'recipients' => $to, 'active' => true]);
+        foreach ($this->d['schedules'] as [$role, $type, $format, $freq, $day, $to, $office]) {
+            ReportSchedule::create(['user_id' => $this->user($role)->id, 'type' => $type, 'format' => $format, 'frequency' => $freq, 'day' => $day, 'recipients' => $to, 'active' => true,
+                'params' => ['office' => $this->officeKey($office)]]);
         }
     }
 }

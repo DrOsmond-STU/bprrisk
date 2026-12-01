@@ -34,7 +34,7 @@ class MatrixController extends Controller
             $counts[$r->evaluation] = ($counts[$r->evaluation] ?? 0) + 1;
         }
         // Risk limit dihitung dari seluruh risiko aktif organisasi dalam cakupan pengguna (bukan hanya yang tersaring)
-        $all = $this->scopeUnits(Risk::query())->where('status', '!=', 'closed')->get(['id', 'category_id', 'inherent_exposure', 'residual_exposure', 'target_exposure']);
+        $all = $this->scopeOffice($this->scopeUnits(Risk::query()))->where('status', '!=', 'closed')->get(['id', 'category_id', 'inherent_exposure', 'residual_exposure', 'target_exposure']);
         return Inertia::render('Risks/Evaluation', $this->scopeProps($f) + ['risks' => $risks, 'counts' => $counts,
             'limits' => \App\Support\RiskLimits::usage($all)->filter(fn ($c) => $c['limit'] !== null || $c['exposure'] > 0)->values(),
             'total' => \App\Support\RiskLimits::total($all, $request->user()->organization?->settings ?? [])]);
@@ -60,7 +60,7 @@ class MatrixController extends Controller
     private function base(Request $request): array
     {
         $f = $request->validate(['unit_id' => ['nullable', 'integer'], 'category_id' => ['nullable', 'integer'], 'objective_id' => ['nullable', 'integer'], 'owner_id' => ['nullable', 'integer'], 'process_id' => ['nullable', 'integer']]);
-        $q = $this->scopeUnits(Risk::query())->where('status', '!=', 'closed');
+        $q = $this->scopeOffice($this->scopeUnits(Risk::query()))->where('status', '!=', 'closed');
         if (!empty($f['unit_id'])) {
             $q->whereIn('unit_id', \App\Models\OrgUnit::find($f['unit_id'])?->descendantIds() ?? [0]);
         }
@@ -77,6 +77,6 @@ class MatrixController extends Controller
 
     private function scopeProps(array $f): array
     {
-        return ['filters' => (object) $f, 'units' => $this->unitOptions(true), 'categories' => \App\Models\RiskCategory::tree()->map(fn ($c) => ['id' => $c->id, 'name' => str_repeat('— ', $c->depth - 1) . $c->name])->values()];
+        return ['filters' => (object) $f, 'units' => $this->unitOptions(true, true), 'categories' => \App\Models\RiskCategory::tree()->map(fn ($c) => ['id' => $c->id, 'name' => str_repeat('— ', $c->depth - 1) . $c->name])->values()];
     }
 }

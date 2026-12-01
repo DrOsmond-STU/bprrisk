@@ -21,7 +21,29 @@ class ReportExport implements FromArray, WithHeadings, ShouldAutoSize, WithStyle
         return mb_substr($this->data['title'], 0, 30);
     }
 
+    /** Kolom "Kantor" disisipkan setelah kolom Unit pada register dan laporan triwulanan bila ada kantor cabang. */
+    private function officeColumn(): ?int
+    {
+        if (empty($this->data['office_label'])) {
+            return null;
+        }
+        return match ($this->type) {
+            'quarterly' => 5,
+            'action_plans', 'overdue', 'top', 'residual', 'trend', 'controls', 'kri', 'incidents' => null,
+            default => 3,
+        };
+    }
+
     public function headings(): array
+    {
+        $h = $this->baseHeadings();
+        if (($at = $this->officeColumn()) !== null) {
+            array_splice($h, $at, 0, ['Kantor']);
+        }
+        return $h;
+    }
+
+    private function baseHeadings(): array
     {
         return match ($this->type) {
             'action_plans' => ['Kode', 'Risiko', 'Judul', 'PIC', 'Unit', 'Prioritas', 'Mulai', 'Tenggat', 'Progres %', 'Status', 'Anggaran'],
@@ -39,7 +61,16 @@ class ReportExport implements FromArray, WithHeadings, ShouldAutoSize, WithStyle
 
     public function array(): array
     {
-        return array_map(fn ($row) => array_map([self::class, 'safe'], $row), $this->rows());
+        $rows = $this->rows();
+        if (($at = $this->officeColumn()) !== null) {
+            $src = $this->type === 'quarterly' ? $this->data['profile']->values() : $this->data['risks']->values();
+            foreach ($rows as $i => &$row) {
+                $item = $src[$i] ?? null;
+                array_splice($row, $at, 0, [is_array($item) ? ($item['office'] ?? '') : ($item?->office_name ?? '')]);
+            }
+            unset($row);
+        }
+        return array_map(fn ($row) => array_map([self::class, 'safe'], $row), $rows);
     }
 
     /** Netralkan sel yang diawali karakter formula (=, +, -, @, tab, CR) — CSV/Excel injection. */

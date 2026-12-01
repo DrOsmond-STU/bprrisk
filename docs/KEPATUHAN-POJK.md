@@ -78,6 +78,7 @@ Dokumen ini memetakan ketentuan pokok penerapan manajemen risiko bagi Bank Perek
 
 | Ketentuan | Implementasi | Lokasi / bukti |
 |---|---|---|
+| Profil risiko disusun untuk bank secara keseluruhan. | Bank dengan beberapa kantor cabang: tampilan dan laporan dapat per kantor, tetapi Profil Risiko selalu tingkat bank (konsolidasi seluruh kantor); laporan konsolidasi memuat rekap per kantor. | Profil Risiko; uji `test_risk_profile_stays_bank_wide_regardless_of_office` |
 | Penilaian profil risiko per semester (posisi akhir Juni dan akhir Desember). | Satu penilaian per posisi, dengan duplikasi ditolak. KPI mengingatkan posisi semester yang belum disusun. | Profil Risiko; uji `test_risk_profile_semester_flow` |
 | Risiko inheren dan kualitas penerapan manajemen risiko (KPMR) dinilai per jenis risiko. Tingkat risiko ditetapkan dengan matriks. | Peringkat 1–5 inheren × KPMR → tingkat risiko (matriks dapat dikonfigurasi). Parameter inheren dan empat pilar KPMR ditampilkan. Ringkasan Risk Register per jenis risiko disertakan. | Profil Risiko → detail |
 | Peringkat komposit ditetapkan. | Rata-rata tertimbang indikatif. Penetapan yang berbeda wajib beralasan. Finalisasi mengunci penilaian. | Uji & E2E `ojk.mjs` |

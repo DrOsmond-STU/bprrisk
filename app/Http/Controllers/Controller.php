@@ -35,11 +35,28 @@ abstract class Controller
         return $query;
     }
 
-    /** Daftar unit sebagai opsi select (terurut hierarki). */
-    protected function unitOptions(bool $scoped = false): array
+    /**
+     * Batasi query ke kantor aktif (Konsolidasi / Kantor Pusat / Kantor Cabang) yang dipilih di header.
+     * $includeUnattached: baris tanpa unit (berlaku seluruh bank) ikut tampil di Kantor Pusat.
+     */
+    protected function scopeOffice(Builder|Relation $query, string $column = 'unit_id', bool $includeUnattached = false): Builder|Relation
+    {
+        return \App\Support\Offices::apply($query, null, $column, $includeUnattached);
+    }
+
+    /** Subquery id risiko di kantor aktif, atau null bila konsolidasi. */
+    protected function officeRiskIds()
+    {
+        $ids = \App\Support\Offices::currentUnitIds();
+        return $ids === null ? null : \App\Models\Risk::query()->select('id')->whereIn('unit_id', $ids);
+    }
+
+    /** Daftar unit sebagai opsi select (terurut hierarki); $office: hanya unit di kantor aktif. */
+    protected function unitOptions(bool $scoped = false, bool $office = false): array
     {
         $ids = $scoped ? request()->user()?->accessibleUnitIds() : null;
-        return \App\Models\OrgUnit::orderBy('path')->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->get(['id', 'name', 'code', 'level', 'parent_id'])
+        $officeIds = $office ? \App\Support\Offices::currentUnitIds() : null;
+        return \App\Models\OrgUnit::orderBy('path')->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->when($officeIds !== null, fn ($q) => $q->whereIn('id', $officeIds))->get(['id', 'name', 'code', 'level', 'parent_id'])
             ->map(fn ($u) => ['id' => $u->id, 'name' => str_repeat('— ', $u->level) . $u->name, 'code' => $u->code, 'parent_id' => $u->parent_id])->all();
     }
 

@@ -76,5 +76,9 @@
 @empty<tr><td colspan="6">Tidak ada kerugian tercatat dalam triwulan ini.</td></tr>@endforelse
 @if($losses->count())<tr><th colspan="5">Total kerugian</th><th class="num">{{ $rp($loss_total) }}</th></tr>@endif
 </tbody></table>
+@if(!empty($offices))
+<h2>10. Rekap per kantor (konsolidasi grup)</h2>
+@include('reports._offices')
+@endif
 <p style="color:#526883;font-size:8.5px">Laporan pemantauan internal sebagai bagian dari pengawasan aktif Direksi dan Dewan Komisaris sesuai {{ $regulation['code'] }} tentang {{ $regulation['title'] }}. Laporan profil risiko kepada OJK disusun semesteran melalui menu Profil Risiko.</p>
 @endsection

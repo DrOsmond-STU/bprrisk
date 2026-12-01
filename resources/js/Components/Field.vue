@@ -13,7 +13,7 @@ const update = (e) => { let v = e.target.value; if (props.type === 'number') v =
   <div class="field" :class="{ span, 'has-err': !!error }">
     <label v-if="label && type !== 'checkbox'">{{ label }}<span v-if="required" class="req">*</span></label>
     <select v-if="type === 'select'" :value="modelValue ?? ''" :disabled="disabled" :required="required" @change="update">
-      <option value="">{{ empty }}</option>
+      <option v-if="empty !== null" value="">{{ empty }}</option>
       <option v-for="o in list()" :key="o.v" :value="o.v">{{ o.l }}</option>
     </select>
     <textarea v-else-if="type === 'textarea'" :value="modelValue ?? ''" :rows="rows" :placeholder="placeholder" :disabled="disabled" :required="required" :maxlength="maxlength" @input="update"></textarea>

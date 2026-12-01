@@ -20,13 +20,15 @@ class ReportController extends Controller
             'types' => ReportService::TYPES,
             'formats' => ReportService::FORMATS,
             'units' => $this->unitOptions(),
+            // multi kantor: unit per kantor agar pilihan unit mengikuti kantor yang dipilih
+            'office_units' => collect(\App\Support\Offices::map())->only(array_column(\App\Support\Offices::options($request->user()), 'key'))->all(),
             'categories' => \App\Models\RiskCategory::tree()->map(fn ($c) => ['id' => $c->id, 'name' => str_repeat('— ', $c->depth - 1) . $c->name])->values(),
             'owners' => $this->userOptions(),
             // filter awal dari query string, mis. tautan "Laporan dari filter ini" di Risk Register
             'initial' => (object) collect(\Illuminate\Support\Facades\Validator::make($request->query(), ['type' => ['nullable', Rule::in(array_keys(ReportService::TYPES))]] + $this->filterRules())->valid())
                 ->only(['type', ...ReportService::RISK_FILTERS])->filter(fn ($v) => is_scalar($v) && $v !== '')->all(),
             // berkas laporan tidak disimpan di server (langsung diunduh), jadi riwayat menyediakan "ulangi" dengan parameter yang sama
-            'jobs' => ReportJob::with('user:id,name')->when(!$request->user()->hasRole('super_admin', 'risk_admin', 'risk_manager'), fn ($q) => $q->where('user_id', $request->user()->id))->latest()->paginate(10, ['id', 'user_id', 'type', 'format', 'status', 'params', 'error', 'created_at', 'finished_at'], 'jpage')->withQueryString(),
+            'jobs' => ReportJob::with('user:id,name')->when(!$request->user()->hasRole('super_admin', 'risk_admin', 'risk_manager'), fn ($q) => $q->where('user_id', $request->user()->id))->latest()->orderByDesc('id')->paginate(10, ['id', 'user_id', 'type', 'format', 'status', 'params', 'error', 'created_at', 'finished_at'], 'jpage')->withQueryString(),
             'schedules' => \App\Models\ReportSchedule::with('user:id,name')->when(!$request->user()->hasRole('super_admin', 'risk_admin', 'risk_manager'), fn ($q) => $q->where('user_id', $request->user()->id))->orderBy('id')->paginate(10, ['*'], 'spage')->withQueryString(),
         ]);
     }
@@ -45,6 +47,8 @@ class ReportController extends Controller
         if (!in_array($data['format'], ReportService::FORMATS[$data['type']], true)) {
             return back()->withErrors(['format' => 'Format tidak tersedia untuk laporan ini.']);
         }
+        // kantor laporan: pilihan formulir, bawaan kantor aktif di header (Konsolidasi / Kantor Pusat / Kantor Cabang)
+        $data['office'] = $data['office'] ?? \App\Support\Offices::current($request);
         $params = collect($data)->only([...ReportService::RISK_FILTERS, 'year', 'quarter', 'include_closed', 'limit', 'period_from', 'period_to'])->filter()->all();
         $job = ReportJob::create(['user_id' => $request->user()->id, 'type' => $data['type'], 'format' => $data['format'], 'params' => $params ?: null, 'status' => 'running']);
         try {
@@ -71,10 +75,21 @@ class ReportController extends Controller
             'recipients' => ['required', 'array', 'min:1', 'max:10'],
             'recipients.*' => ['required', 'email:rfc', 'max:160'],
             'unit_id' => ['nullable', 'integer'],
+            'office' => ['nullable', 'string', 'max:20', $this->officeRule($request)],
         ]);
         abort_unless(in_array($data['format'], ReportService::FORMATS[$data['type']], true), 422);
-        \App\Models\ReportSchedule::create(collect($data)->except('unit_id')->all() + ['user_id' => $request->user()->id, 'active' => true, 'params' => array_filter(['unit_id' => $data['unit_id'] ?? null])]);
+        \App\Models\ReportSchedule::create(collect($data)->except('unit_id', 'office')->all() + ['user_id' => $request->user()->id, 'active' => true, 'params' => array_filter(['unit_id' => $data['unit_id'] ?? null, 'office' => $data['office'] ?? null])]);
         return $this->ok('Jadwal laporan disimpan.');
+    }
+
+    /** Kantor harus termasuk pilihan kantor pengguna (pengguna cabang tidak dapat meminta laporan kantor lain). */
+    private function officeRule(Request $request): \Closure
+    {
+        return function (string $attr, $value, \Closure $fail) use ($request) {
+            if ($value !== null && $value !== '' && \App\Support\Offices::normalize((string) $value, $request->user()) === null) {
+                $fail('Kantor tidak tersedia untuk akun ini.');
+            }
+        };
     }
 
     /** Aturan filter risiko, sama dengan Risk Register (level/evaluasi boleh daftar dipisah koma). */
@@ -85,7 +100,7 @@ class ReportController extends Controller
                 $fail("Nilai {$attr} tidak valid.");
             }
         };
-        return ['q' => ['nullable', 'string', 'max:100'], 'unit_id' => ['nullable', 'integer'], 'category_id' => ['nullable', 'integer'], 'owner_id' => ['nullable', 'integer'], 'objective_id' => ['nullable', 'integer'], 'process_id' => ['nullable', 'integer'],
+        return ['office' => ['nullable', 'string', 'max:20', $this->officeRule(request())], 'q' => ['nullable', 'string', 'max:100'], 'unit_id' => ['nullable', 'integer'], 'category_id' => ['nullable', 'integer'], 'owner_id' => ['nullable', 'integer'], 'objective_id' => ['nullable', 'integer'], 'process_id' => ['nullable', 'integer'],
             'level' => ['nullable', 'string', 'max:60', $list(array_keys(\App\Support\Scoring::LEVEL_ORDER))], 'evaluation' => ['nullable', 'string', 'max:80', $list(array_keys(\App\Support\Scoring::EVALUATIONS))],
             'status' => ['nullable', Rule::in([...array_keys(config('manrisk.risk_statuses')), 'active'])]];
     }

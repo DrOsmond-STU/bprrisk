@@ -6,11 +6,12 @@ import PageHead from '../../Components/PageHead.vue';
 import Kpi from '../../Components/Kpi.vue';
 import Chart from '../../Components/Chart.vue';
 import Pill from '../../Components/Pill.vue';
+import OfficeCompare from '../../Components/OfficeCompare.vue';
 import { fmt, lvKey } from '../../lib/format';
 const LVN = usePage().props.labels.levels;
 const LV_COLOR = { very_high: '#d03b3b', high: '#ec835a', medium: '#fab219', low_medium: '#8cbf26', low: '#0ca30c' };
 const lvDesc = Object.keys(LVN).reverse(); // tertinggi lebih dulu
-const props = defineProps({ summary: Object, appetite: Array, trend: Array, top: Array, units: Array, metrics: Object, heat: Object, quarters: Array, movement: Object, appetite_statement: Object, ai_summary: String, exposure: Object });
+const props = defineProps({ summary: Object, appetite: Array, trend: Array, top: Array, units: Array, metrics: Object, heat: Object, quarters: Array, movement: Object, appetite_statement: Object, ai_summary: String, exposure: Object, offices: { type: Object, default: null }, office_view: { type: Object, default: null } });
 const heatMode = ref('residual');
 const qOpt = { legend: { top: 0 }, tooltip: { trigger: 'axis' }, xAxis: { type: 'category', data: props.quarters.map((q) => q.label) }, yAxis: { type: 'value' }, series: lvDesc.map((k) => ({ name: LVN[k], type: 'bar', stack: 'lv', data: props.quarters.map((q) => q[k] ?? 0), itemStyle: { color: LV_COLOR[k] }, barMaxWidth: 40 })) };
 const jm = props.metrics.journey;
@@ -21,7 +22,7 @@ const pieOpt = { tooltip: { trigger: 'item' }, series: [{ type: 'pie', radius: [
 </script>
 <template>
   <Head title="Executive Dashboard" />
-  <PageHead kicker="Dashboard" title="Executive Dashboard" sub="Pandangan pimpinan: profil risiko, risk appetite per kategori, tren, dan risiko utama organisasi.">
+  <PageHead :kicker="office_view ? `Dashboard · ${office_view.label}` : 'Dashboard'" title="Executive Dashboard" sub="Pandangan pimpinan: profil risiko, risk appetite per kategori, tren, dan risiko utama organisasi.">
     <Link href="/reports" class="btn c-orange"><Icon name="file" />Laporan eksekutif</Link>
     <Link v-if="$page.props.auth.user.role !== 'auditor'" href="/ai" class="btn c-violet"><Icon name="spark" />Ringkasan AI</Link>
   </PageHead>
@@ -38,6 +39,7 @@ const pieOpt = { tooltip: { trigger: 'item' }, series: [{ type: 'pie', radius: [
     <Link href="/incidents/losses" class="plain"><Kpi label="Kerugian tahun berjalan" :value="fmt.short(summary.loss_ytd)" :sub="`${summary.incidents_ytd} insiden`" /></Link>
   </div>
   <div class="s-grid">
+    <div v-if="offices" class="card" style="grid-column:1/-1"><div class="card-h"><h3>Perbandingan kantor</h3><span class="sub">Kantor Pusat dan Kantor Cabang · klik nama kantor untuk melihat tampilannya</span></div><OfficeCompare :data="offices" href="/dashboard/executive" /></div>
     <div class="card" style="grid-column:span 5"><div class="card-h"><h3>Heatmap</h3><div class="seg"><button type="button" :class="{ on: heatMode === 'inherent' }" @click="heatMode = 'inherent'">Inheren</button><button type="button" :class="{ on: heatMode === 'residual' }" @click="heatMode = 'residual'">Residual</button></div></div><div class="card-b"><Heatmap :counts="heat[heatMode]" compact @select="(k, l, i) => router.visit(`/risks?status=active&mode=${heatMode}&l=${l}&i=${i}`)" /></div></div>
     <div class="card" style="grid-column:span 3"><div class="card-h"><h3>Perjalanan risiko</h3></div><div class="card-b"><Chart :option="journeyOpt" height="250px" /></div></div>
     <div class="card" style="grid-column:span 4"><div class="card-h"><h3>Distribusi level per triwulan</h3></div><div class="card-b"><Chart :option="qOpt" height="250px" /></div></div>

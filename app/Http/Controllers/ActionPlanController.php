@@ -21,7 +21,7 @@ class ActionPlanController extends Controller
         $this->authorize('viewAny', ActionPlan::class);
         $f = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'status' => ['nullable', Rule::in(['todo', 'running', 'done', 'verify', 'overdue', 'cancelled'])], 'pic_id' => ['nullable', 'integer'], 'risk_id' => ['nullable', 'integer'], 'mine' => ['nullable', 'boolean'], 'unit_id' => ['nullable', 'integer']]);
         $me = $request->user();
-        $q = ActionPlan::query()->when($me->accessibleUnitIds() !== null, fn ($x) => $x->where(fn ($w) => $w->whereIn('unit_id', $me->accessibleUnitIds())->orWhere('pic_id', $me->id)))->with(['risk:id,code,name,residual_level,unit_id', 'pic:id,name', 'unit:id,name']);
+        $q = \App\Support\Offices::applyPlan(ActionPlan::query())->when($me->accessibleUnitIds() !== null, fn ($x) => $x->where(fn ($w) => $w->whereIn('unit_id', $me->accessibleUnitIds())->orWhere('pic_id', $me->id)))->with(['risk:id,code,name,residual_level,unit_id', 'pic:id,name', 'unit:id,name']);
         if (!empty($f['q'])) {
             $q->where(fn ($w) => $w->where('code', 'like', "%{$f['q']}%")->orWhere('title', 'like', "%{$f['q']}%"));
         }
@@ -47,7 +47,7 @@ class ActionPlanController extends Controller
             'stats' => $plans->countBy('status'),
             'risks' => $this->riskOptions(),
             'users' => $this->userOptions(),
-            'units' => $this->unitOptions(),
+            'units' => $this->unitOptions(false, true),
             'can' => ['write' => $request->user()->can('create', ActionPlan::class), 'delete' => $request->user()->can('delete', new ActionPlan())],
         ]);
     }

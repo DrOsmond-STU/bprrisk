@@ -17,7 +17,7 @@ class ControlController extends Controller
         $this->authorize('viewAny', Control::class);
         $f = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'type' => ['nullable', Rule::in(['preventive', 'detective', 'corrective'])], 'eff' => ['nullable', Rule::in(['weak', 'ok'])], 'risk_id' => ['nullable', 'integer']]);
         $ids = $request->user()->accessibleUnitIds();
-        $q = $this->scoped()->with(['owner:id,name', 'unit:id,name', 'risks' => fn ($r) => $r->select('risks.id', 'code', 'name', 'residual_level', 'unit_id')->when($ids !== null, fn ($x) => $x->whereIn('unit_id', $ids))])->withCount('assessments');
+        $q = \App\Support\Offices::applyControl($this->scoped())->with(['owner:id,name', 'unit:id,name', 'risks' => fn ($r) => $r->select('risks.id', 'code', 'name', 'residual_level', 'unit_id')->when($ids !== null, fn ($x) => $x->whereIn('unit_id', $ids))])->withCount('assessments');
         if (!empty($f['q'])) {
             $q->where(fn ($w) => $w->where('code', 'like', "%{$f['q']}%")->orWhere('name', 'like', "%{$f['q']}%"));
         }
@@ -31,7 +31,7 @@ class ControlController extends Controller
             $q->where('active', true)->where(fn ($w) => $w->where('operating_eff', '<=', 2)->orWhere('design_eff', '<=', 2)); // selaras KPI "Lemah" (kontrol aktif)
         }
         $controls = $q->orderBy('code')->paginate(25)->withQueryString();
-        $all = $this->scoped()->where('active', true)->get(['id', 'design_eff', 'operating_eff', 'type', 'next_test_at']);
+        $all = \App\Support\Offices::applyControl($this->scoped())->where('active', true)->get(['id', 'design_eff', 'operating_eff', 'type', 'next_test_at']);
         return Inertia::render('Controls/Index', [
             'controls' => $controls->through(fn ($c) => $c->toArray() + ['overall' => $c->overallEffectiveness()]),
             'filters' => (object) $f,
@@ -43,10 +43,10 @@ class ControlController extends Controller
                 'untested' => $all->whereNull('operating_eff')->count(),
                 'due' => $all->filter(fn ($c) => $c->next_test_at && $c->next_test_at->isPast())->count(),
                 'by_type' => $all->countBy('type'),
-                'risks_without_controls' => $this->scopeUnits(\App\Models\Risk::query())->where('status', '!=', 'closed')->doesntHave('controls')->count(),
+                'risks_without_controls' => $this->scopeOffice($this->scopeUnits(\App\Models\Risk::query()))->where('status', '!=', 'closed')->doesntHave('controls')->count(),
             ],
             'users' => $this->userOptions(),
-            'units' => $this->unitOptions(),
+            'units' => $this->unitOptions(false, true),
             'risks' => $this->riskOptions(),
             'can' => ['write' => $request->user()->can('create', Control::class), 'delete' => $request->user()->can('delete', new Control())],
         ]);

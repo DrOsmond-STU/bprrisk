@@ -17,7 +17,7 @@ class KriController extends Controller
     {
         $this->authorize('viewAny', Kri::class);
         $f = $request->validate(['risk_id' => ['nullable', 'integer'], 'status' => ['nullable', Rule::in(['normal', 'warning', 'critical', 'breach'])], 'unit_id' => ['nullable', 'integer']]);
-        $q = Kri::with(['risk:id,code,name,unit_id', 'owner:id,name', 'values' => fn ($q) => $q->orderByDesc('period')->limit(12),
+        $q = \App\Support\Offices::applyKri(Kri::query())->with(['risk:id,code,name,unit_id', 'owner:id,name', 'values' => fn ($q) => $q->orderByDesc('period')->limit(12),
             'improvements' => fn ($q) => $q->where('status', '!=', 'done')->select('id', 'code', 'title', 'status', 'subject_type', 'subject_id')]);
         if (!empty($f['risk_id'])) {
             $q->where('risk_id', $f['risk_id']);
