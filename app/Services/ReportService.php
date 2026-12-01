@@ -95,8 +95,9 @@ class ReportService
             'action_plans' => $base + ['plans' => ActionPlan::with(['risk:id,code,name', 'pic:id,name', 'unit:id,name'])->whereIn('risk_id', $riskIds)->orderBy('due_date')->get()->map(fn ($p) => $p->setAttribute('status_label', $p->computedStatus()))],
             'overdue' => $base + ['plans' => ActionPlan::with(['risk:id,code,name', 'pic:id,name', 'unit:id,name'])->whereIn('risk_id', $riskIds)->whereNull('cancelled_at')->where('progress', '<', 100)->where('due_date', '<', now()->startOfDay())->orderBy('due_date')->get()
                 ->map(fn ($p) => $p->setAttribute('status_label', 'overdue')->setAttribute('late_days', (int) $p->due_date->diffInDays(now()->startOfDay())))],
-            'top' => $base + ['risks' => $risks->sortBy([['residual_score', 'desc'], ['inherent_score', 'desc']])->take((int) ($params['limit'] ?? 20))->values()->load(['actionPlans' => fn ($q) => $q->whereNull('cancelled_at')])],
-            'residual' => $base + ['risks' => $risks->load(['actionPlans'])->each(fn ($r) => $r->setAttribute('projected', app(\App\Support\Scoring::class)->projected($r)))],
+            // daftar khusus menimpa 'risks' bawaan ($base di kanan: operator + mempertahankan kunci kiri)
+            'top' => ['risks' => $risks->sortBy([['residual_score', 'desc'], ['inherent_score', 'desc']])->take((int) ($params['limit'] ?? 20))->values()->load(['actionPlans' => fn ($q) => $q->whereNull('cancelled_at')])] + $base,
+            'residual' => ['risks' => $risks->load(['actionPlans'])->each(fn ($r) => $r->setAttribute('projected', app(\App\Support\Scoring::class)->projected($r)))] + $base,
             'heatmap' => $base + ['cells' => $risks->groupBy(fn ($r) => "{$r->residual_l}-{$r->residual_i}"), 'inherent_cells' => $risks->groupBy(fn ($r) => "{$r->inherent_l}-{$r->inherent_i}"), 'matrix' => \App\Models\CriteriaVersion::current()?->matrix ?: \App\Support\Scoring::defaultMatrix(\App\Support\Scoring::currentScheme())],
             'trend' => $base + $this->trend($riskIds, $params),
             'controls' => $base + ['controls' => Control::with(['owner:id,name', 'risks' => fn ($r) => $r->select('risks.id', 'code')->when($units !== null, fn ($x) => $x->whereIn('unit_id', $units))])

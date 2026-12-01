@@ -30,7 +30,7 @@ class RiskController extends Controller
         $q->with(['unit:id,name', 'category:id,name', 'owner:id,name', 'objective:id,code'])->withCount(['actionPlans', 'controls', 'kris']);
         return Inertia::render('Risks/Index', [
             'risks' => $q->paginate($f['per_page'] ?? 20)->withQueryString(),
-            'filters' => $f,
+            'filters' => (object) $f,
             'units' => $this->unitOptions(),
             'categories' => RiskCategory::tree()->map(fn ($c) => ['id' => $c->id, 'name' => str_repeat('— ', $c->depth - 1) . $c->name])->values(),
             'owners' => $this->userOptions(),

@@ -49,7 +49,7 @@ class DocumentController extends Controller
             'can_delete' => $request->user()->can('delete', $d),
         ]);
         return Inertia::render('Documents/Index', [
-            'documents' => $docs, 'filters' => $f,
+            'documents' => $docs, 'filters' => (object) $f,
             'subject' => $subject ? $this->subjectInfo($f['subject_kind'], $subject) : null,
             'stats' => $this->stats($request),
             'subject_labels' => self::SUBJECT_LABELS,

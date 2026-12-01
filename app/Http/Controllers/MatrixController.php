@@ -77,6 +77,6 @@ class MatrixController extends Controller
 
     private function scopeProps(array $f): array
     {
-        return ['filters' => $f, 'units' => $this->unitOptions(true), 'categories' => \App\Models\RiskCategory::tree()->map(fn ($c) => ['id' => $c->id, 'name' => str_repeat('— ', $c->depth - 1) . $c->name])->values()];
+        return ['filters' => (object) $f, 'units' => $this->unitOptions(true), 'categories' => \App\Models\RiskCategory::tree()->map(fn ($c) => ['id' => $c->id, 'name' => str_repeat('— ', $c->depth - 1) . $c->name])->values()];
     }
 }

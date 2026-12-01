@@ -22,7 +22,7 @@ class AlertController extends Controller
         if (($f['open'] ?? '1') !== '0') {
             $q->whereNull('handled_at');
         }
-        return Inertia::render('Alerts/Index', ['alerts' => $q->paginate(30)->withQueryString(), 'filters' => $f, 'stats' => UnitScope::morph(Alert::query(), $request->user())->whereNull('handled_at')->selectRaw('severity, count(*) n')->groupBy('severity')->pluck('n', 'severity'),
+        return Inertia::render('Alerts/Index', ['alerts' => $q->paginate(30)->withQueryString(), 'filters' => (object) $f, 'stats' => UnitScope::morph(Alert::query(), $request->user())->whereNull('handled_at')->selectRaw('severity, count(*) n')->groupBy('severity')->pluck('n', 'severity'),
             'unread' => UnitScope::morph(Alert::query(), $request->user())->whereNull('read_at')->whereNull('handled_at')->count()]);
     }
 

@@ -31,7 +31,7 @@ class UserController extends Controller
         $mfaRoles = (array) ($request->user()->organization->settings['mfa_required_roles'] ?? []);
         return Inertia::render('Admin/Users', [
             'users' => $q->orderBy('name')->paginate(25)->withQueryString()->through(fn ($u) => $u->only('id', 'name', 'email', 'role', 'position', 'unit_id', 'scope_units', 'active', 'must_change_password', 'mfa_enabled', 'last_login_at', 'last_login_ip', 'created_at') + ['role_label' => $u->roleLabel(), 'unit' => $u->unit?->name, 'mfa_required' => in_array($u->role, $mfaRoles, true)]),
-            'filters' => $f,
+            'filters' => (object) $f,
             'units' => $this->unitOptions(),
             'stats' => ['total' => User::count(), 'active' => User::where('active', true)->count(), 'by_role' => User::selectRaw('role, count(*) n')->groupBy('role')->pluck('n', 'role')],
             'auth_logs' => AuthLog::with('user:id,name')->where('organization_id', $request->user()->organization_id)->latest('id')->paginate(10, ['*'], 'apage')->withQueryString(),

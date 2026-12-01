@@ -40,7 +40,7 @@ class IncidentController extends Controller
         $all = $this->scopeUnits(Incident::query())->get(['id', 'status', 'loss_amount', 'occurred_at']);
         return Inertia::render('Incidents/Index', [
             'incidents' => $incidents,
-            'filters' => $f,
+            'filters' => (object) $f,
             'filter_risk' => !empty($f['risk_id']) ? \App\Models\Risk::find($f['risk_id'])?->only('id', 'code', 'name') : null,
             'stats' => ['total' => $all->count(), 'open' => $all->where('status', '!=', 'closed')->count(), 'loss_ytd' => (float) $all->filter(fn ($i) => $i->occurred_at->year === now()->year)->sum('loss_amount'), 'by_status' => $all->countBy('status')],
             'risks' => $this->riskOptions(),

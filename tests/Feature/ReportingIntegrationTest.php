@@ -168,4 +168,40 @@ class ReportingIntegrationTest extends TestCase
         $this->artisan('manrisk:snapshot')->assertSuccessful();
         $this->assertSame([$active->id], RiskSnapshot::withoutGlobalScopes()->where('period', $period)->pluck('risk_id')->all());
     }
+
+    public function test_top_risks_report_respects_limit_and_loads_plans(): void
+    {
+        $this->actingAs($this->users['risk_manager']);
+        foreach (range(1, 12) as $i) {
+            $r = $this->makeRisk(['name' => "Risiko $i", 'residual_l' => min(5, 1 + $i % 5), 'residual_i' => 3]);
+            \App\Models\ActionPlan::create(['code' => "AP-$i", 'risk_id' => $r->id, 'title' => "Rencana $i", 'priority' => 'medium', 'due_date' => now()->addMonth(), 'progress' => 20, 'unit_id' => $this->unitA->id]);
+        }
+        $svc = app(ReportService::class);
+        $user = $this->users['risk_manager'];
+        $this->actingAs($user);
+        $d = $svc->data('top', $user, ['limit' => 10]);
+        $this->assertCount(10, $d['risks']); // bukan seluruh risiko
+        $this->assertTrue($d['risks']->every(fn ($r) => $r->relationLoaded('actionPlans')));
+        $this->assertSame($d['risks']->pluck('residual_score')->sortDesc()->values()->all(), $d['risks']->pluck('residual_score')->all());
+        foreach (['pdf', 'xlsx'] as $fmt) {
+            $this->assertGreaterThan(500, strlen($svc->render('top', $fmt, $user, ['limit' => 10])['content']));
+        }
+    }
+
+    public function test_pab_pdf_lists_action_plans_with_computed_status(): void
+    {
+        $this->as('risk_manager')->post('/context/scopes', ['name' => 'Tabungan digital', 'kind' => 'pab', 'pab_type' => 'digital']);
+        $scope = \App\Models\Scope::withoutGlobalScopes()->latest('id')->first();
+        $r = $this->makeRisk(['scope_id' => $scope->id]);
+        $this->actingAs($this->users['risk_manager']);
+        \App\Models\ActionPlan::create(['code' => 'AP-PAB', 'risk_id' => $r->id, 'title' => 'Device binding', 'priority' => 'high', 'due_date' => now()->subDay(), 'progress' => 30, 'unit_id' => $this->unitA->id]);
+        $this->as('risk_manager')->get("/context/scopes/{$scope->id}/pab-pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_index_filters_are_objects_when_empty(): void
+    {
+        // filter kosong harus terkirim sebagai objek JSON ({}), bukan array ([]), agar filters.sort tidak menjadi Array.prototype.sort
+        $filters = $this->as('risk_manager')->get('/risks')->viewData('page')['props']['filters'];
+        $this->assertStringStartsWith('{', json_encode($filters));
+    }
 }

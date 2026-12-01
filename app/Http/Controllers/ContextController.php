@@ -91,7 +91,7 @@ class ContextController extends Controller
         $this->authorize('view', $scope);
         abort_if($scope->kind !== 'pab', 404);
         // pengguna bercakupan unit hanya melihat risiko unitnya (sama dengan Risk Register)
-        $risks = $this->scopeUnits($scope->risks())->with(['category:id,name,ojk_code', 'owner:id,name', 'unit:id,name', 'actionPlans:id,risk_id,code,title,due_date,status,budget'])->orderByDesc('residual_score')->get();
+        $risks = $this->scopeUnits($scope->risks())->with(['category:id,name,ojk_code', 'owner:id,name', 'unit:id,name', 'actionPlans:id,risk_id,code,title,due_date,progress,cancelled_at,verified_at,budget'])->orderByDesc('residual_score')->get();
         $scoring = app(\App\Support\Scoring::class);
         \App\Models\AuditLog::record('exported', $scope, [], 'pab.pdf');
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('reports.pab', ['title' => 'Kajian Risiko Produk dan Aktivitas Baru', 'org' => auth()->user()->organization?->name,

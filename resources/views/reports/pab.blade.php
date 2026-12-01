@@ -36,7 +36,7 @@
 <h2>4. Rencana perlakuan risiko</h2>
 @php $plans = $risks->flatMap(fn ($r) => $r->actionPlans->map(fn ($p) => [$r, $p])); @endphp
 <table><thead><tr><th>Risiko</th><th>Kode</th><th>Perlakuan</th><th>Tenggat</th><th>Status</th><th class="num">Anggaran</th></tr></thead><tbody>
-@forelse($plans as [$r, $p])<tr><td>{{ $r->code }}</td><td>{{ $p->code }}</td><td>{{ $p->title }}</td><td>{{ $p->due_date?->format('d/m/Y') }}</td><td>{{ $planLabels[$p->status] ?? $p->status }}</td><td class="num">{{ $rp($p->budget) }}</td></tr>
+@forelse($plans as [$r, $p])<tr><td>{{ $r->code }}</td><td>{{ $p->code }}</td><td>{{ $p->title }}</td><td>{{ $p->due_date?->format('d/m/Y') }}</td><td>{{ $planLabels[$p->computedStatus()] ?? $p->computedStatus() }}</td><td class="num">{{ $rp($p->budget) }}</td></tr>
 @empty<tr><td colspan="6">Belum ada rencana perlakuan.</td></tr>@endforelse
 </tbody></table>
 
