@@ -68,6 +68,8 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         $this->d = require __DIR__ . '/data/bpr_demo.php';
+        // 160 risiko operasional dari Katalog Risiko BPR/S (Perbarindo DPD Jateng) beserta RTP-nya
+        $this->d['risks'] = array_merge($this->d['risks'], require __DIR__ . '/data/katalog_risiko.php');
         $this->org = Organization::firstOrFail();
         if (Risk::withoutGlobalScopes()->where('organization_id', $this->org->id)->exists()) {
             $this->command?->warn('Data demo sudah ada, dilewati.');
@@ -197,7 +199,8 @@ class DemoSeeder extends Seeder
             $name = $r[5];
             if (!isset($this->processes[$name])) {
                 $owner = $this->people[$r[2]];
-                $this->processes[$name] = Process::create(['name' => $name, 'unit_id' => $owner->unit_id, 'program_id' => $progs[$r[4]][0] ?? null])->id;
+                $unitId = isset($r[22]['unit']) ? ($this->units[$r[22]['unit']] ?? $owner->unit_id) : $owner->unit_id;
+                $this->processes[$name] = Process::create(['name' => $name, 'unit_id' => $unitId, 'program_id' => $progs[$r[4]][0] ?? null])->id;
             }
         }
     }
@@ -260,11 +263,14 @@ class DemoSeeder extends Seeder
             [$srcType, $srcKind] = explode(':', $src);
             $owner = $this->people[$ownerKey];
             $category = $this->category($cat);
+            $meta = $r[22] ?? [];
             $risk = new Risk([
-                'code' => str_replace('R-', "R-{$year}-", $code), 'name' => $name, 'unit_id' => $owner->unit_id, 'objective_id' => $this->objectives[$obj] ?? null, 'process_id' => $this->processes[$proc] ?? null,
+                'code' => str_replace('R-', "R-{$year}-", $code), 'name' => $name, 'unit_id' => isset($meta['unit']) ? $this->units[$meta['unit']] : $owner->unit_id, 'objective_id' => $this->objectives[$obj] ?? null, 'process_id' => $this->processes[$proc] ?? null,
                 'scope_id' => isset($r[21]) ? $this->scopes[$r[21]] : null, 'category_id' => $category->id, 'owner_id' => $owner->id,
                 'cause' => ucfirst($cause), 'event' => ucfirst($event), 'impact' => ucfirst($impact), 'source_type' => $srcType, 'source_kind' => $srcKind,
-                'existing_controls' => $ctrls ? 'Kontrol yang ada: ' . implode('; ', array_map(fn ($c) => $this->d['controls'][$c][0], $ctrls)) . '.' : 'Belum ada kontrol formal.',
+                'existing_controls' => $meta['controls_text'] ?? ($ctrls ? 'Kontrol yang ada: ' . implode('; ', array_map(fn ($c) => $this->d['controls'][$c][0], $ctrls)) . '.' : 'Belum ada kontrol formal.'),
+                'map_area' => $meta['map_area'] ?? null, 'activity_group' => $meta['activity_group'] ?? null, 'activity' => $meta['activity'] ?? null,
+                'event_type' => $meta['event_type'] ?? null, 'owner_position' => $meta['owner_position'] ?? null, 'catalog_ref' => $meta['catalog_ref'] ?? null,
                 'treatment' => $treat, 'status' => $status, 'due_date' => $due, 'criteria_version_id' => $criteria?->id,
                 'inherent_l' => $inh[0], 'inherent_i' => $inh[1], 'residual_l' => $res[0], 'residual_i' => $res[1], 'target_l' => $tgt[0], 'target_i' => $tgt[1],
                 'inherent_exposure' => $exp[0] * 1e6, 'residual_exposure' => $exp[1] * 1e6, 'target_exposure' => $exp[2] * 1e6,
@@ -335,7 +341,7 @@ class DemoSeeder extends Seeder
                     $start = $due->copy()->subMonths(2);
                 }
                 $plan = ActionPlan::create([
-                    'code' => "AP-{$year}-" . str_pad((string) $n, 3, '0', STR_PAD_LEFT), 'risk_id' => $risk->id, 'title' => $title, 'description' => 'Rencana perlakuan untuk risiko ' . $risk->code . '.', 'pic_id' => $risk->owner_id, 'unit_id' => $risk->unit_id,
+                    'code' => "AP-{$year}-" . str_pad((string) $n, 3, '0', STR_PAD_LEFT), 'risk_id' => $risk->id, 'title' => $title, 'description' => ($risk->catalog_ref ? 'Rencana tindak pengendalian (RTP) untuk risiko ' . $risk->code . ' — ' . $risk->catalog_ref . ', jabatan pemilik: ' . $risk->owner_position : 'Rencana perlakuan untuk risiko ' . $risk->code) . '.', 'pic_id' => $risk->owner_id, 'unit_id' => $risk->unit_id,
                     'budget' => $budget * 1e6, 'actual_cost' => round($budget * 1e6 * min(100, $prog) / 100 * (0.8 + $this->rnd() * 0.3), -4), 'priority' => $prio, 'start_date' => $start, 'due_date' => $due, 'progress' => $prog,
                     'expected_dl' => $prog < 100 && $risk->residual_l > $risk->target_l ? 1 : 0, 'expected_di' => $prog < 100 && $risk->residual_i > $risk->target_i && $this->rnd() > 0.5 ? 1 : 0,
                     'completed_at' => $prog >= 100 ? min($due->copy()->subDays($this->between(0, 15)), now()) : null,

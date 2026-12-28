@@ -192,6 +192,7 @@ class RiskProfileController extends Controller
         $this->authorize('view', $profile);
         $profile->load(['items', 'creator:id,name']);
         AuditLog::record('exported', $profile, [], 'risk_profile.pdf');
+        \App\Services\ReportService::raiseMemory('512M');
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('reports.risk_profile', ['title' => 'Laporan ' . $profile->label(), 'org' => $request->user()->organization?->name,
             'generated_at' => now(), 'by' => $request->user()->name, 'filter_label' => null, 'p' => $profile, 'types' => config('manrisk.ojk.risk_types'),
             'ratings' => $this->ratings(), 'pillars' => config('manrisk.ojk.pillars'), 'regulation' => config('manrisk.ojk.regulations')[$profile->bank_type] ?? config('manrisk.ojk.regulations.bpr'),

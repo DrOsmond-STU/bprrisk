@@ -23,7 +23,7 @@ const ym = (d) => d.toISOString().slice(0, 7);
 // filter risiko sama dengan Risk Register; nilai awal dapat datang dari query string (/reports?type=register&unit_id=..&level=high,very_high)
 const init = props.initial || {};
 const split = (v) => (v ? String(v).split(',') : []);
-const blank = { unit_id: '', category_id: '', owner_id: '', objective_id: '', process_id: '', status: '', q: '', level: [], evaluation: [] };
+const blank = { unit_id: '', category_id: '', owner_id: '', objective_id: '', process_id: '', map_area: '', event_type: '', status: '', q: '', level: [], evaluation: [] };
 const form = ref({ office: init.office || usePage().props.office?.current || '', type: props.types[init.type] ? init.type : 'register', format: 'xlsx', year: new Date().getFullYear(), quarter: Math.floor(new Date().getMonth() / 3) + 1, include_closed: false, limit: 20, period_from: ym(new Date(Date.now() - 90 * 864e5)), period_to: ym(new Date()),
   ...blank, ...Object.fromEntries(Object.entries(init).filter(([k]) => k in blank)), level: split(init.level), evaluation: split(init.evaluation) });
 // unit yang dipilih harus berada di kantor yang dipilih
@@ -36,7 +36,7 @@ const opt = (list, id) => list.find((o) => String(o.id) === String(id))?.name?.r
 const applied = computed(() => { const f = form.value; return [
   f.unit_id && ['unit_id', `Unit: ${opt(props.units, f.unit_id)} + sub-unit`], f.category_id && ['category_id', `Kategori: ${opt(props.categories, f.category_id)}`], f.owner_id && ['owner_id', `Pemilik: ${opt(props.owners, f.owner_id)}`],
   f.level.length && ['level', `Level: ${f.level.map((l) => labels.levels[l]).join(', ')}`], f.evaluation.length && ['evaluation', `Evaluasi: ${f.evaluation.map((e) => labels.evaluations[e]).join(', ')}`],
-  f.status && ['status', `Status: ${f.status === 'active' ? 'Aktif' : labels.risk_statuses[f.status]}`], f.objective_id && ['objective_id', `Sasaran #${f.objective_id}`], f.process_id && ['process_id', `Proses #${f.process_id}`], f.q && ['q', `Kata kunci: “${f.q}”`],
+  f.status && ['status', `Status: ${f.status === 'active' ? 'Aktif' : labels.risk_statuses[f.status]}`], f.objective_id && ['objective_id', `Sasaran #${f.objective_id}`], f.process_id && ['process_id', `Proses #${f.process_id}`], f.map_area && ['map_area', `Area: ${f.map_area} · ${labels.map_areas[f.map_area]}`], f.event_type && ['event_type', `Kejadian: ${labels.event_types[f.event_type]}`], f.q && ['q', `Kata kunci: “${f.q}”`],
 ].filter(Boolean); });
 const clearFilter = (k) => { form.value[k] = Array.isArray(blank[k]) ? [] : ''; };
 const payload = () => { const f = { ...form.value, level: form.value.level.join(','), evaluation: form.value.evaluation.join(',') }; return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== null)); };
@@ -69,6 +69,7 @@ const desc = { top: '10/20 risiko prioritas dengan perlakuan dan action plan.', 
       <button type="button" class="btn sm ghost c-indigo" style="align-self:flex-start" @click="showFilters = !showFilters"><Icon name="search" />{{ showFilters ? 'Sembunyikan filter risiko' : 'Filter risiko lainnya' }}</button>
       <template v-if="showFilters">
         <div class="row" style="gap:8px"><Field v-model="form.category_id" type="select" label="Kategori" :options="categories" empty="Semua" style="flex:1" /><Field v-model="form.owner_id" type="select" label="Pemilik risiko" :options="owners" empty="Semua" style="flex:1" /></div>
+        <div class="row" style="gap:8px"><Field v-model="form.map_area" type="select" label="Area pemetaan" :options="Object.fromEntries(Object.entries(labels.map_areas).map(([k, v]) => [k, `${k} · ${v}`]))" empty="Semua" style="flex:1" /><Field v-model="form.event_type" type="select" label="Jenis kejadian" :options="labels.event_types" empty="Semua" style="flex:1" /></div>
         <div class="row" style="gap:8px"><Field v-model="form.status" type="select" label="Status risiko" :options="{ active: 'Aktif (belum ditutup)', ...labels.risk_statuses }" empty="Bawaan (aktif)" style="flex:1" /><Field v-model="form.q" label="Kata kunci" placeholder="kode / nama / pernyataan" maxlength="100" style="flex:1" /></div>
         <Field v-model="form.level" type="multi" label="Level residual" :options="labels.levels" /><Field v-model="form.evaluation" type="multi" label="Evaluasi" :options="labels.evaluations" />
       </template>

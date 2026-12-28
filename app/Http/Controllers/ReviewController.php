@@ -111,6 +111,7 @@ class ReviewController extends Controller
         abort_if($reviews->isEmpty(), 404, 'Belum ada reviu pada periode ini.');
         $signers = $reviews->groupBy('reviewer_id')->map(fn ($g) => ['name' => $g->first()->reviewer?->name, 'position' => $g->first()->reviewer?->position, 'at' => $g->max('signed_at'), 'ip' => $g->sortByDesc('signed_at')->first()->signed_ip, 'n' => $g->count()])->values();
         \App\Models\AuditLog::record('exported', $request->user(), ['minutes' => [null, $period]], 'reviews.minutes');
+        \App\Services\ReportService::raiseMemory('512M');
         return \Barryvdh\DomPDF\Facade\Pdf::loadView('reports.review_minutes', ['title' => "Berita Acara Reviu Risiko {$period}", 'org' => $request->user()->organization?->name, 'generated_at' => now(), 'by' => $request->user()->name, 'params' => [],
             'period' => $period, 'reviews' => $reviews, 'signers' => $signers])->download("berita-acara-reviu-{$period}.pdf");
     }

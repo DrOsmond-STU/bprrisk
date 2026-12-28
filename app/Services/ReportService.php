@@ -23,7 +23,7 @@ class ReportService
         'kri' => ['pdf', 'xlsx'], 'incidents' => ['pdf', 'xlsx'], 'trend' => ['pdf', 'xlsx'], 'controls' => ['xlsx', 'pdf'], 'overdue' => ['xlsx', 'pdf'], 'executive' => ['pdf'], 'quarterly' => ['pdf', 'xlsx']];
 
     /** Filter risiko yang sama dengan Risk Register (RiskController::filtered) untuk laporan. */
-    public const RISK_FILTERS = ['office', 'q', 'unit_id', 'category_id', 'owner_id', 'objective_id', 'process_id', 'level', 'evaluation', 'status'];
+    public const RISK_FILTERS = ['office', 'q', 'unit_id', 'category_id', 'owner_id', 'objective_id', 'process_id', 'map_area', 'event_type', 'level', 'evaluation', 'status'];
 
     /** Laporan yang memuat rekap per kantor saat konsolidasi grup. */
     public const OFFICE_RECAP = ['executive', 'profile', 'quarterly', 'register'];
@@ -56,7 +56,7 @@ class ReportService
                 $q->whereIn($col, explode(',', $params[$k]));
             }
         }
-        foreach (['owner_id', 'objective_id', 'process_id'] as $k) {
+        foreach (['owner_id', 'objective_id', 'process_id', 'map_area', 'event_type'] as $k) {
             if (!empty($params[$k])) {
                 $q->where($k, $params[$k]);
             }
@@ -82,6 +82,8 @@ class ReportService
             'category_id' => fn ($v) => 'Kategori: ' . ($names(RiskCategory::class, $v) ?? "#{$v}"),
             'owner_id' => fn ($v) => 'Pemilik: ' . ($names(User::class, $v) ?? "#{$v}"),
             'objective_id' => fn ($v) => 'Sasaran: ' . ($names(\App\Models\Objective::class, $v) ?? "#{$v}"), 'process_id' => fn ($v) => 'Proses: ' . ($names(\App\Models\Process::class, $v) ?? "#{$v}"),
+            'map_area' => fn ($v) => 'Area pemetaan: ' . (config('manrisk.risk_map.areas')[$v] ?? $v),
+            'event_type' => fn ($v) => 'Jenis kejadian: ' . (config('manrisk.risk_map.event_types')[$v] ?? $v),
             'level' => fn ($v) => 'Level: ' . $map(\App\Support\Scoring::levels(), $v),
             'evaluation' => fn ($v) => 'Evaluasi: ' . $map(\App\Support\Scoring::EVALUATIONS, $v),
             'status' => fn ($v) => 'Status: ' . ($v === 'active' ? 'Aktif (belum ditutup)' : (config('manrisk.risk_statuses')[$v] ?? $v)),
@@ -231,7 +233,19 @@ class ReportService
             default => 'reports.register',
         };
         $report['ai_label'] = $type === 'executive';
+        // DomPDF menyimpan seluruh pohon tata letak di memori; register/triwulanan ratusan risiko butuh > 128 MB
+        self::raiseMemory('512M');
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView($view, $report)->setPaper('a4', in_array($type, ['register', 'residual', 'top', 'quarterly'], true) ? 'landscape' : 'portrait');
         return ['content' => $pdf->output(), 'file' => $file, 'mime' => 'application/pdf'];
+    }
+
+    /** Naikkan memory_limit untuk pembuatan PDF bila batas saat ini lebih rendah (tidak pernah menurunkan). */
+    public static function raiseMemory(string $limit): void
+    {
+        $bytes = fn (string $v) => (int) $v * match (strtoupper(substr(trim($v), -1))) { 'G' => 1 << 30, 'M' => 1 << 20, 'K' => 1 << 10, default => 1 };
+        $current = (string) ini_get('memory_limit');
+        if ($current !== '-1' && $bytes($current) < $bytes($limit)) {
+            @ini_set('memory_limit', $limit);
+        }
     }
 }

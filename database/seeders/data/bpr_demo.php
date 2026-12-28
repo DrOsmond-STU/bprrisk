@@ -15,10 +15,10 @@ return [
         'appetite_statement' => "Bank memiliki selera risiko moderat: pertumbuhan kredit dijaga dengan NPL gross paling tinggi 5%, cash ratio paling rendah 10%, LDR paling tinggi 92%, dan KPMM paling rendah 14%. Bank tidak menoleransi pelanggaran ketentuan APU-PPT, fraud internal, dan keterlambatan pelaporan kepada OJK.",
         'appetite_basis' => 'Keputusan Direksi No. 014/KEP-DIR/I/2026 tentang Pernyataan Selera Risiko', 'appetite_date' => '2026-01-15',
         'risk_strategy' => "Strategi risiko 2026 selaras dengan Rencana Bisnis Bank: pertumbuhan kredit UMKM 12% dengan diversifikasi sektor (porsi perdagangan maks. 40%), peningkatan dana murah melalui tabungan digital, penguatan SKMR dan kepatuhan APU-PPT, serta modernisasi core banking dengan DRC.",
-        'risk_capacity' => 25000000000, 'risk_limit_total' => 18000000000, 'review_cycle' => 'quarterly', 'fiscal_year_start' => 1, 'currency' => 'IDR',
+        'risk_capacity' => 25000000000, 'risk_limit_total' => 20000000000, 'review_cycle' => 'quarterly', 'fiscal_year_start' => 1, 'currency' => 'IDR',
     ],
     // Batas eksposur residual per jenis risiko (Rp)
-    'limits' => ['KRD' => 9000000000, 'OPR' => 4500000000, 'KPT' => 1000000000, 'LIK' => 2500000000, 'REP' => 500000000, 'STR' => 1500000000],
+    'limits' => ['KRD' => 9000000000, 'OPR' => 7000000000, 'KPT' => 1000000000, 'LIK' => 2500000000, 'REP' => 500000000, 'STR' => 1500000000],
 
     // [nama, kode, tipe, anak[]] — multi kantor: Kantor Pusat (induk unit kantor pusat) dan Kantor Cabang (tipe branch)
     // beserta kantor kas di bawahnya; laporan dapat per kantor atau konsolidasi grup.

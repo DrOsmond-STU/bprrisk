@@ -141,5 +141,26 @@ return [
         // Pelaksana fungsi manajemen risiko: SKMR (wajib bagi modal inti >= ambang) atau Pejabat Eksekutif
         'risk_functions' => ['skmr' => 'Satuan Kerja Manajemen Risiko (SKMR)', 'pe' => 'Pejabat Eksekutif yang menangani fungsi manajemen risiko'],
     ],
+    // Pemetaan risiko operasional mengikuti Katalog Risiko BPR/S (German Sparkassenstiftung – Perbarindo DPD Jawa Tengah)
+    'risk_map' => [
+        'areas' => [
+            '01' => 'Front Liner', '02' => 'Penagihan & Penyelamatan Kredit', '03' => 'Admin Kredit', '04' => 'Marketing Kredit & Dana',
+            '05' => 'Analis Kredit', '06' => 'Umum, IT & Keuangan', '07' => 'Sumber Daya Manusia', '08' => 'Kepatuhan & Audit',
+            '09' => 'KPR Siap Huni', '10' => 'Kredit Kendaraan Bermotor', '11' => 'Simpanan Pelajar', '12' => 'Antar Bank Aktiva',
+            '13' => 'Deposito', '14' => 'Kredit Karyawan', '15' => 'Tabungan Reguler', '16' => 'Simpanan Hari Raya',
+        ],
+        // tujuh kategori jenis kejadian risiko operasional (Basel / SEOJK)
+        'event_types' => [
+            'internal_fraud' => '1. Internal Fraud',
+            'external_fraud' => '2. Eksternal Fraud',
+            'employment' => '3. Praktek Kepegawaian & Keselamatan Kerja',
+            'clients' => '4. Klien, Produk & Praktek Bisnis',
+            'damage' => '5. Kerusakan Aset Fisik',
+            'disruption' => '6. Terganggunya Bisnis & Kegagalan Sistem',
+            'execution' => '7. Manajemen Proses, Pelaksanaan & Penyerahan Produk/Jasa',
+        ],
+        'source' => 'Katalog Risiko BPR/S — German Sparkassenstiftung & Perbarindo DPD Jawa Tengah',
+        'source_url' => 'https://perbarindojtg.com/katalog-risiko/',
+    ],
     'unit_types' => ['organization' => 'Kantor Pusat', 'directorate' => 'Direktorat', 'division' => 'Divisi / Bagian', 'function' => 'Satuan Kerja / Fungsi (SKMR, SKAI, Kepatuhan)', 'branch' => 'Kantor Cabang', 'cash_office' => 'Kantor Kas', 'unit' => 'Seksi / Unit'],
 ];

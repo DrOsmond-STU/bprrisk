@@ -101,6 +101,7 @@ class ReportController extends Controller
             }
         };
         return ['office' => ['nullable', 'string', 'max:20', $this->officeRule(request())], 'q' => ['nullable', 'string', 'max:100'], 'unit_id' => ['nullable', 'integer'], 'category_id' => ['nullable', 'integer'], 'owner_id' => ['nullable', 'integer'], 'objective_id' => ['nullable', 'integer'], 'process_id' => ['nullable', 'integer'],
+            'map_area' => ['nullable', Rule::in(array_keys(config('manrisk.risk_map.areas')))], 'event_type' => ['nullable', Rule::in(array_keys(config('manrisk.risk_map.event_types')))],
             'level' => ['nullable', 'string', 'max:60', $list(array_keys(\App\Support\Scoring::LEVEL_ORDER))], 'evaluation' => ['nullable', 'string', 'max:80', $list(array_keys(\App\Support\Scoring::EVALUATIONS))],
             'status' => ['nullable', Rule::in([...array_keys(config('manrisk.risk_statuses')), 'active'])]];
     }
