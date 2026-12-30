@@ -242,7 +242,7 @@ class DemoSeeder extends Seeder
             $this->controls[$code] = $control;
             ControlAssessment::create(['control_id' => $control->id, 'tested_at' => $last, 'tester_id' => $auditor?->id, 'design_eff' => $des, 'operating_eff' => $ope,
                 'note' => $ope <= 2 ? 'Pelaksanaan belum konsisten di seluruh kantor; perlu penguatan.' : 'Kontrol berjalan sesuai desain berdasarkan sampel pengujian SKAI.']);
-            ControlAssessment::create(['control_id' => $control->id, 'tested_at' => Carbon::parse($last)->subMonths(6)->toDateString(), 'tester_id' => $auditor?->id,
+            ControlAssessment::create(['control_id' => $control->id, 'tested_at' => Carbon::parse($last)->subMonthsNoOverflow(6)->toDateString(), 'tester_id' => $auditor?->id,
                 'design_eff' => max(1, $des - $this->between(0, 1)), 'operating_eff' => max(1, $ope - $this->between(0, 1)), 'note' => 'Pengujian semester sebelumnya.']);
         }
     }
@@ -256,7 +256,7 @@ class DemoSeeder extends Seeder
     {
         $criteria = CriteriaVersion::current();
         $manager = $this->user('risk_manager');
-        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m'));
+        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonthsNoOverflow($i)->format('Y-m'));
         $year = (int) now()->year;
         foreach ($this->d['risks'] as $r) {
             [$code, $name, $ownerKey, $cat, $obj, $proc, $cause, $event, $impact, $src, $inh, $res, $tgt, $treat, $status, $trend, $due, $ctrls, $exp, $created] = $r;
@@ -338,7 +338,7 @@ class DemoSeeder extends Seeder
                 $due = now()->startOfMonth()->addMonths($months)->addDays($this->between(9, 26));
                 $start = Carbon::parse($r[19])->addDays($this->between(5, 20));
                 if ($start->gte($due)) {
-                    $start = $due->copy()->subMonths(2);
+                    $start = $due->copy()->subMonthsNoOverflow(2);
                 }
                 $plan = ActionPlan::create([
                     'code' => "AP-{$year}-" . str_pad((string) $n, 3, '0', STR_PAD_LEFT), 'risk_id' => $risk->id, 'title' => $title, 'description' => ($risk->catalog_ref ? 'Rencana tindak pengendalian (RTP) untuk risiko ' . $risk->code . ' — ' . $risk->catalog_ref . ', jabatan pemilik: ' . $risk->owner_position : 'Rencana perlakuan untuk risiko ' . $risk->code) . '.', 'pic_id' => $risk->owner_id, 'unit_id' => $risk->unit_id,
@@ -362,7 +362,7 @@ class DemoSeeder extends Seeder
 
     private function seedKris(): void
     {
-        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m-01'));
+        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonthsNoOverflow($i)->format('Y-m-01'));
         $alerts = app(\App\Services\AlertService::class);
         foreach ($this->d['kris'] as $i => [$name, $unit, $riskCode, $warn, $crit, $dec, $values]) {
             $risk = $this->risks[$riskCode];
@@ -404,11 +404,11 @@ class DemoSeeder extends Seeder
     private function seedReviews(): void
     {
         $manager = $this->user('risk_manager');
-        $quarter = 'Q' . now()->subMonths(2)->quarter;
+        $quarter = 'Q' . now()->subMonthsNoOverflow(2)->quarter;
         foreach ($this->d['reviews'] as [$code, $prev, $cur, $note]) {
             $risk = $this->risks[$code];
             $at = now()->subDays($this->between(5, 40));
-            $this->mk(Review::class, ['period_type' => 'quarterly', 'period' => now()->subMonths(2)->year . "-{$quarter}", 'risk_id' => $risk->id, 'previous_score' => $prev, 'current_score' => $cur,
+            $this->mk(Review::class, ['period_type' => 'quarterly', 'period' => now()->subMonthsNoOverflow(2)->year . "-{$quarter}", 'risk_id' => $risk->id, 'previous_score' => $prev, 'current_score' => $cur,
                 'trend' => $cur > $prev ? 'up' : ($cur < $prev ? 'down' : 'flat'), 'note' => $note, 'decision' => $cur >= 15 ? 'escalate' : ($cur > $prev ? 'change_treatment' : 'continue'),
                 'reviewer_id' => $manager?->id, 'signed_at' => $at, 'created_at' => $at]);
         }
@@ -564,7 +564,7 @@ class DemoSeeder extends Seeder
             ['register', 'pdf', 'risk_manager', 4, 'Kantor Cabang Kulon Progo'], ['executive', 'pdf', 'risk_manager', 8, 'Kantor Cabang Sleman']];
         foreach ($jobs as [$type, $format, $role, $days, $office]) {
             $at = now()->subDays($days)->setTime($this->between(8, 16), $this->between(0, 59));
-            $params = ['office' => $this->officeKey($office)] + ($type === 'quarterly' ? ['year' => now()->year, 'quarter' => now()->subMonths(2)->quarter] : []);
+            $params = ['office' => $this->officeKey($office)] + ($type === 'quarterly' ? ['year' => now()->year, 'quarter' => now()->subMonthsNoOverflow(2)->quarter] : []);
             $this->mk(\App\Models\ReportJob::class, ['user_id' => $by($role)?->id, 'type' => $type, 'format' => $format, 'params' => $params,
                 'status' => 'done', 'finished_at' => $at->copy()->addSeconds(4), 'created_at' => $at]);
         }
