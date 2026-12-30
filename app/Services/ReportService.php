@@ -204,7 +204,7 @@ class ReportService
     private function trend($riskIds, array $params): array
     {
         $to = $params['period_to'] ?? now()->format('Y-m');
-        $from = $params['period_from'] ?? now()->subMonths(3)->format('Y-m');
+        $from = $params['period_from'] ?? now()->subMonthsNoOverflow(3)->format('Y-m');
         $snap = \App\Models\RiskSnapshot::whereIn('risk_id', $riskIds)->whereIn('period', [$from, $to])->get()->groupBy('period');
         $a = $snap->get($from, collect())->keyBy('risk_id');
         $b = $snap->get($to, collect())->keyBy('risk_id');
