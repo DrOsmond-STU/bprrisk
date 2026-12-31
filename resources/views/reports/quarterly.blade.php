@@ -32,13 +32,19 @@
 </tr></table>
 
 <h2>4. Realisasi risiko residual terhadap target triwulan {{ $quarter }}</h2>
+@if($profile->isEmpty())
 <table><thead><tr><th>Kode</th><th>Risiko</th><th>Taksonomi</th><th>Pemilik</th><th class="num">Inheren</th><th class="num">Eksposur inheren</th><th class="num">Target TW{{ $quarter }}</th><th class="num">Target eksposur</th><th class="num">Realisasi</th><th class="num">Realisasi eksposur</th><th>Level</th><th>Capaian</th></tr></thead><tbody>
-@forelse($profile as $p)
-<tr><td>{{ $p['code'] }}</td><td>{{ $p['name'] }}</td><td>{{ $p['taxonomy'] }}@if($p['ojk_code'])<br><span style="color:#526883">{{ $p['ojk_code'] }}</span>@endif</td><td>{{ $p['owner'] }}</td><td class="num">{{ $p['inherent'] }}</td><td class="num">{{ $rp($p['inherent_exposure']) }}</td><td class="num">{{ $p['target'] ?? '—' }}</td><td class="num">{{ $rp($p['target_exposure']) }}</td><td class="num"><b>{{ $p['real'] }}</b></td><td class="num">{{ $rp($p['real_exposure']) }}</td><td><span class="lv {{ $p['level'] }}">{{ $level_labels[$p['level']] ?? $p['level'] }}</span></td><td>{{ $p['met'] === null ? 'Target belum ditetapkan' : ($p['met'] ? 'Tercapai' : 'Belum tercapai') }}</td></tr>
-@empty
 <tr><td colspan="12">Tidak ada risiko aktif.</td></tr>
-@endforelse
 </tbody></table>
+@else
+@foreach($profile->chunk(25) as $chunk)
+<table><thead><tr><th>Kode</th><th>Risiko</th><th>Taksonomi</th><th>Pemilik</th><th class="num">Inheren</th><th class="num">Eksposur inheren</th><th class="num">Target TW{{ $quarter }}</th><th class="num">Target eksposur</th><th class="num">Realisasi</th><th class="num">Realisasi eksposur</th><th>Level</th><th>Capaian</th></tr></thead><tbody>
+@foreach($chunk as $p)
+<tr><td>{{ $p['code'] }}</td><td>{{ $p['name'] }}</td><td>{{ $p['taxonomy'] }}@if($p['ojk_code'])<br><span style="color:#526883">{{ $p['ojk_code'] }}</span>@endif</td><td>{{ $p['owner'] }}</td><td class="num">{{ $p['inherent'] }}</td><td class="num">{{ $rp($p['inherent_exposure']) }}</td><td class="num">{{ $p['target'] ?? '—' }}</td><td class="num">{{ $rp($p['target_exposure']) }}</td><td class="num"><b>{{ $p['real'] }}</b></td><td class="num">{{ $rp($p['real_exposure']) }}</td><td><span class="lv {{ $p['level'] }}">{{ $level_labels[$p['level']] ?? $p['level'] }}</span></td><td>{{ $p['met'] === null ? 'Target belum ditetapkan' : ($p['met'] ? 'Tercapai' : 'Belum tercapai') }}</td></tr>
+@endforeach
+</tbody></table>
+@endforeach
+@endif
 
 <h2>5. Pemakaian risk limit per taksonomi</h2>
 @if($limits->count())
@@ -51,10 +57,16 @@
 
 <h2>6. Realisasi perlakuan risiko dan biaya</h2>
 <table class="kpis"><tr><td>Rencana perlakuan<b>{{ $plans->count() }}</b></td><td>Selesai<b>{{ $plans->where('status', 'done')->count() }}</b></td><td>Terlambat<b>{{ $plans->where('status', 'overdue')->count() }}</b></td><td>Anggaran<b style="font-size:12px">{{ $rp($plan_budget) }}</b></td><td>Realisasi biaya<b style="font-size:12px">{{ $rp($plan_cost) }}</b></td></tr></table>
+@if($plans->isEmpty())
+<table><thead><tr><th>Kode</th><th>Risiko</th><th>Perlakuan</th><th>PIC</th><th>Tenggat</th><th class="num">Progres</th><th>Status</th><th class="num">Anggaran</th><th class="num">Realisasi biaya</th></tr></thead><tbody><tr><td colspan="9">Tidak ada rencana perlakuan.</td></tr></tbody></table>
+@else
+@foreach($plans->chunk(25) as $chunk)
 <table><thead><tr><th>Kode</th><th>Risiko</th><th>Perlakuan</th><th>PIC</th><th>Tenggat</th><th class="num">Progres</th><th>Status</th><th class="num">Anggaran</th><th class="num">Realisasi biaya</th></tr></thead><tbody>
-@forelse($plans as $p)<tr><td>{{ $p['code'] }}</td><td>{{ $p['risk'] }}</td><td>{{ $p['title'] }}</td><td>{{ $p['pic'] }}</td><td>{{ $p['due']?->format('d/m/Y') }}</td><td class="num">{{ $p['progress'] }}%</td><td>{{ $planLabels[$p['status']] ?? $p['status'] }}</td><td class="num">{{ $rp($p['budget']) }}</td><td class="num">{{ $rp($p['actual_cost']) }}</td></tr>
-@empty<tr><td colspan="9">Tidak ada rencana perlakuan.</td></tr>@endforelse
+@foreach($chunk as $p)<tr><td>{{ $p['code'] }}</td><td>{{ $p['risk'] }}</td><td>{{ $p['title'] }}</td><td>{{ $p['pic'] }}</td><td>{{ $p['due']?->format('d/m/Y') }}</td><td class="num">{{ $p['progress'] }}%</td><td>{{ $planLabels[$p['status']] ?? $p['status'] }}</td><td class="num">{{ $rp($p['budget']) }}</td><td class="num">{{ $rp($p['actual_cost']) }}</td></tr>
+@endforeach
 </tbody></table>
+@endforeach
+@endif
 
 <h2>7. Ikhtisar perubahan profil risiko</h2>
 <p>Risiko baru dalam triwulan: <b>{{ $new_risks }}</b> · risiko ditutup: <b>{{ $closed_risks }}</b> · perubahan level dibanding akhir triwulan sebelumnya: naik <b>{{ $changes->where('dir', 1)->count() }}</b>, turun <b>{{ $changes->where('dir', -1)->count() }}</b>.</p>

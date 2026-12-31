@@ -18,6 +18,7 @@ const form = useForm({
   treatment: r.treatment || 'reduce', treatment_note: r.treatment_note || '', due_date: r.due_date ? String(r.due_date).slice(0, 10) : '',
   inherent_l: r.inherent_l || 3, inherent_i: r.inherent_i || 3, inherent_dims: r.inherent_dims || {}, residual_l: r.residual_l || 2, residual_i: r.residual_i || 3, residual_dims: r.residual_dims || {}, target_l: r.target_l || 1, target_i: r.target_i || 3,
   inherent_exposure: r.inherent_exposure ?? '', residual_exposure: r.residual_exposure ?? '', target_exposure: r.target_exposure ?? '', scope_id: r.scope_id || '',
+  map_area: r.map_area || '', activity_group: r.activity_group || '', activity: r.activity || '', event_type: r.event_type || '', owner_position: r.owner_position || '',
   quarter_targets: [1, 2, 3, 4].map((q) => { const t = (r.quarter_targets || []).find((x) => x.quarter === q); return { quarter: q, on: !!t, target_l: t?.target_l || r.target_l || 1, target_i: t?.target_i || r.target_i || 3, target_exposure: t?.target_exposure ?? '' }; }),
   control_ids: r.control_ids || [], note: '', plan_title: '', plan_due: '', plan_pic_id: '', from_incident: props.prefill?.from_incident || null,
 });
@@ -91,6 +92,12 @@ const firstErrorStep = () => { const e = Object.keys(form.errors); if (!e.length
       <Field v-model="form.objective_id" type="select" label="Sasaran strategis terkait" :options="objectives.map((o) => ({ id: o.id, name: `${o.code} · ${o.name}` }))" :error="form.errors.objective_id" />
       <Field v-model="form.process_id" type="select" label="Proses bisnis" :options="unitProcesses" :error="form.errors.process_id" />
       <Field v-model="form.scope_id" type="select" label="Ruang lingkup / kajian" :options="scopes" :error="form.errors.scope_id" hint="Kaitkan risiko dengan kajian Produk dan Aktivitas Baru (PAB) bila ada" />
+      <div class="field span map-box"><label>Pemetaan risiko operasional <span class="hint">(opsional · mengikuti {{ L.risk_map_source }})</span></label></div>
+      <Field v-model="form.map_area" type="select" label="Area pemetaan" :options="Object.fromEntries(Object.entries(L.map_areas).map(([k, v]) => [k, `${k} · ${v}`]))" :error="form.errors.map_area" hint="16 area katalog: front liner, kredit, dana, umum & IT, SDM, kepatuhan, dan produk" />
+      <Field v-model="form.event_type" type="select" label="Jenis kejadian" :options="L.event_types" :error="form.errors.event_type" hint="Tujuh kategori kejadian risiko operasional" />
+      <Field v-model="form.activity_group" label="Grup kegiatan" maxlength="160" :error="form.errors.activity_group" placeholder="mis. SETORAN ANGSURAN" />
+      <Field v-model="form.activity" label="Aktivitas / kegiatan" maxlength="255" :error="form.errors.activity" placeholder="mis. Menerima setoran angsuran tunai" />
+      <Field v-model="form.owner_position" label="Jabatan pemilik risiko" maxlength="160" :error="form.errors.owner_position" placeholder="mis. Teller, Admin Kredit, AO" hint="Jabatan pelaksana yang memiliki risiko; risk owner di atas adalah pejabat penanggung jawab" />
       <div class="row" style="gap:12px"><Field v-model="form.source_type" type="select" label="Sumber" :options="{ internal: 'Internal', external: 'Eksternal' }" empty="" required style="flex:1" /><Field v-model="form.source_kind" type="select" label="Jenis sumber" :options="L.source_kinds" empty="" required style="flex:1" :error="form.errors.source_kind" /></div>
       <div v-if="ai && !edit" class="field span"><label>Susun pernyataan dari catatan bebas (opsional)</label><div class="row" style="gap:8px"><input v-model="aiNote" class="inp" style="flex:1" maxlength="2000" placeholder="mis. server tunggal tanpa cadangan, kalau mati layanan perizinan berhenti dan masyarakat komplain"><button type="button" class="btn c-violet" :disabled="aiBusy" @click="aiStatement"><Icon name="spark" />Susun</button></div></div>
       <Field v-model="form.cause" type="textarea" label="Penyebab (karena…)" required span :error="form.errors.cause" :rows="2" maxlength="2000" />
@@ -131,6 +138,7 @@ const firstErrorStep = () => { const e = Object.keys(form.errors); if (!e.length
 
     <div v-show="step === 4" class="card"><div class="card-h"><h3>4. Tinjau & simpan</h3></div><div class="card-b stack">
       <dl class="kv"><dt>Nama</dt><dd><b>{{ form.name || '—' }}</b></dd><dt>Pernyataan</dt><dd>{{ statement || '—' }}</dd><dt>Unit / pemilik</dt><dd>{{ units.find((u) => u.id == form.unit_id)?.name || '—' }} · {{ owners.find((o) => o.id == form.owner_id)?.name || '—' }}</dd><dt>Kategori</dt><dd>{{ cat?.name || '—' }}</dd>
+        <dt v-if="form.map_area || form.activity">Pemetaan</dt><dd v-if="form.map_area || form.activity">{{ [form.map_area && `${form.map_area} · ${L.map_areas[form.map_area]}`, form.activity_group, form.activity, L.event_types[form.event_type], form.owner_position].filter(Boolean).join(' › ') }}</dd>
         <dt>Skor</dt><dd>Inheren <b>{{ score(form.inherent_l, form.inherent_i) }}</b> → Residual <b>{{ score(form.residual_l, form.residual_i) }}</b> (<Pill kind="level" :value="lvOf(form.residual_l, form.residual_i)" />) → Target <b>{{ score(form.target_l, form.target_i) }}</b></dd>
         <dt>Treatment</dt><dd>{{ L.treatments[form.treatment] }}</dd><dt v-if="form.plan_title">Action plan awal</dt><dd v-if="form.plan_title">{{ form.plan_title }} · {{ form.plan_due }}</dd></dl>
       <Field v-model="form.note" :label="edit ? 'Catatan perubahan (disimpan pada riwayat versi)' : 'Catatan versi awal'" maxlength="1000" />

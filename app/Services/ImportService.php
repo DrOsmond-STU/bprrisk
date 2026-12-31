@@ -35,16 +35,21 @@ class ImportService
         'treatment' => 'Treatment (avoid/reduce/share/retain)',
     ];
 
+    /** Kolom pemetaan risiko (opsional — templat lama tanpa kolom ini tetap diterima). */
+    public const RISK_MAP_COLUMNS = [
+        'area' => 'Area Pemetaan', 'grup' => 'Grup Kegiatan', 'aktivitas' => 'Aktivitas', 'jenis_kejadian' => 'Jenis Kejadian', 'jabatan' => 'Jabatan Pemilik Risiko',
+    ];
+
     public const KRI_COLUMNS = ['kode' => 'Kode KRI', 'periode' => 'Periode (YYYY-MM)', 'nilai' => 'Nilai', 'referensi' => 'Referensi Sumber'];
 
     public function template(string $type): string
     {
-        $cols = $type === 'kri' ? self::KRI_COLUMNS : self::RISK_COLUMNS;
+        $cols = $type === 'kri' ? self::KRI_COLUMNS : self::RISK_COLUMNS + self::RISK_MAP_COLUMNS;
         $ss = new Spreadsheet();
         $sheet = $ss->getActiveSheet();
         $sheet->setTitle($type === 'kri' ? 'Nilai KRI' : 'Risiko');
         $sheet->fromArray([array_values($cols)], null, 'A1');
-        $example = $type === 'kri' ? ['KRI-001', now()->format('Y-m'), 2.5, 'Laporan bulanan'] : ['Contoh: Gangguan layanan aplikasi', 'TI-01', 'Risiko Operasional', 'owner@manrisk.id', 'SS-1', 'server tunggal tanpa redundansi', 'layanan tidak tersedia', 'pengguna tidak dapat mengakses layanan', 'internal', 'technology', 'Backup harian', 4, 4, 3, 3, 2, 2, 'reduce'];
+        $example = $type === 'kri' ? ['KRI-001', now()->format('Y-m'), 2.5, 'Laporan bulanan'] : ['Contoh: Gangguan layanan aplikasi', 'TI-01', 'Risiko Operasional', 'owner@manrisk.id', 'SS-1', 'server tunggal tanpa redundansi', 'layanan tidak tersedia', 'pengguna tidak dapat mengakses layanan', 'internal', 'technology', 'Backup harian', 4, 4, 3, 3, 2, 2, 'reduce', '06 Umum, IT & Keuangan', 'CBS', 'Pemeliharaan server core banking', '6. Terganggunya Bisnis & Kegagalan Sistem', 'Divisi IT'];
         $sheet->fromArray([$example], null, 'A2');
         $sheet->getStyle('1:1')->getFont()->setBold(true);
         foreach (range(1, count($cols)) as $c) {
@@ -71,6 +76,14 @@ class ImportService
             }
             $map[$key] = $idx;
         }
+        if ($type !== 'kri') {
+            foreach (self::RISK_MAP_COLUMNS as $key => $label) {
+                $idx = array_search(mb_strtolower($label), $header, true);
+                if ($idx !== false) {
+                    $map[$key] = $idx;
+                }
+            }
+        }
         $out = [];
         foreach ($rows as $i => $r) {
             if (count(array_filter($r, fn ($v) => $v !== null && trim((string) $v) !== '')) === 0) {
@@ -80,6 +93,9 @@ class ImportService
             foreach ($map as $key => $idx) {
                 $v = $r[$idx] ?? null;
                 $row[$key] = is_string($v) ? trim($v) : $v;
+            }
+            if ($type !== 'kri') {
+                $row += array_fill_keys(array_keys(self::RISK_MAP_COLUMNS), null);
             }
             $out[] = $row;
             if (count($out) > self::MAX_ROWS) {
@@ -112,6 +128,10 @@ class ImportService
             if (!$cat) $msgs[] = "Kategori \"{$r['kategori']}\" tidak dikenal";
             if (!$owner) $msgs[] = "Pemilik \"{$r['pemilik']}\" tidak ditemukan/aktif";
             if ($r['sasaran'] && !$obj) $msgs[] = "Sasaran \"{$r['sasaran']}\" tidak dikenal";
+            $area = self::mapArea($r['area'] ?? null);
+            $eventType = self::eventType($r['jenis_kejadian'] ?? null);
+            if (($r['area'] ?? null) && !$area) $msgs[] = "Area pemetaan \"{$r['area']}\" tidak dikenal (01–16)";
+            if (($r['jenis_kejadian'] ?? null) && !$eventType) $msgs[] = "Jenis kejadian \"{$r['jenis_kejadian']}\" tidak dikenal (1–7)";
             $v = Validator::make($r, [
                 'nama' => ['required', 'string', 'max:255'], 'penyebab' => ['required', 'string', 'max:2000'], 'peristiwa' => ['required', 'string', 'max:2000'], 'dampak' => ['required', 'string', 'max:2000'],
                 'sumber' => ['required', 'in:internal,external,eksternal'], 'jenis_sumber' => ['required', 'in:' . implode(',', array_keys(config('manrisk.source_kinds')))],
@@ -137,9 +157,47 @@ class ImportService
                 'cause' => $r['penyebab'], 'event' => $r['peristiwa'], 'impact' => $r['dampak'], 'source_type' => $r['sumber'] === 'internal' ? 'internal' : 'external',
                 'source_kind' => $r['jenis_sumber'], 'existing_controls' => $r['kontrol'], 'treatment' => $r['treatment'],
                 'inherent_l' => (int) $r['l_inh'], 'inherent_i' => (int) $r['i_inh'], 'residual_l' => (int) $r['l_res'], 'residual_i' => (int) $r['i_res'], 'target_l' => (int) $r['l_tgt'], 'target_i' => (int) $r['i_tgt'],
+                'map_area' => $area, 'activity_group' => self::cut($r['grup'] ?? null, 160), 'activity' => self::cut($r['aktivitas'] ?? null, 255), 'event_type' => $eventType, 'owner_position' => self::cut($r['jabatan'] ?? null, 160),
             ], 'preview' => ['unit' => $unit->name, 'category' => $cat->name, 'owner' => $owner->email, 'residual' => $scoring->score((int) $r['l_res'], (int) $r['i_res'])]];
         }
         return ['valid' => $valid, 'errors' => $errors];
+    }
+
+    private static function cut($v, int $max): ?string
+    {
+        $v = trim((string) $v);
+        return $v === '' ? null : mb_substr($v, 0, $max);
+    }
+
+    /** "01", "1", "01 Front Liner" atau nama area → kode area pemetaan. */
+    public static function mapArea($v): ?string
+    {
+        $v = trim((string) $v);
+        if ($v === '') return null;
+        $areas = config('manrisk.risk_map.areas');
+        if (preg_match('/^(\d{1,2})\b/', $v, $m)) {
+            $k = str_pad($m[1], 2, '0', STR_PAD_LEFT);
+            return isset($areas[$k]) ? $k : null;
+        }
+        $k = array_search(mb_strtolower($v), array_map('mb_strtolower', $areas), true);
+        return $k === false ? null : (string) $k;
+    }
+
+    /** "1".."7", kunci (internal_fraud) atau label → jenis kejadian. */
+    public static function eventType($v): ?string
+    {
+        $v = trim((string) $v);
+        if ($v === '') return null;
+        $types = config('manrisk.risk_map.event_types');
+        if (isset($types[$v])) return $v;
+        if (preg_match('/^(\d)\b/', $v, $m)) {
+            return array_keys($types)[(int) $m[1] - 1] ?? null;
+        }
+        $norm = fn ($x) => preg_replace('/[^a-z]/', '', mb_strtolower(preg_replace('/^\d+\.\s*/', '', $x)));
+        foreach ($types as $k => $label) {
+            if ($norm($label) === $norm($v)) return $k;
+        }
+        return null;
     }
 
     /** Simpan baris valid sebagai risiko draft; mengembalikan id risiko yang dibuat. */

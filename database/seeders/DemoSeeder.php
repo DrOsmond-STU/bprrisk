@@ -68,6 +68,8 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         $this->d = require __DIR__ . '/data/bpr_demo.php';
+        // 160 risiko operasional dari Katalog Risiko BPR/S (Perbarindo DPD Jateng) beserta RTP-nya
+        $this->d['risks'] = array_merge($this->d['risks'], require __DIR__ . '/data/katalog_risiko.php');
         $this->org = Organization::firstOrFail();
         if (Risk::withoutGlobalScopes()->where('organization_id', $this->org->id)->exists()) {
             $this->command?->warn('Data demo sudah ada, dilewati.');
@@ -197,7 +199,8 @@ class DemoSeeder extends Seeder
             $name = $r[5];
             if (!isset($this->processes[$name])) {
                 $owner = $this->people[$r[2]];
-                $this->processes[$name] = Process::create(['name' => $name, 'unit_id' => $owner->unit_id, 'program_id' => $progs[$r[4]][0] ?? null])->id;
+                $unitId = isset($r[22]['unit']) ? ($this->units[$r[22]['unit']] ?? $owner->unit_id) : $owner->unit_id;
+                $this->processes[$name] = Process::create(['name' => $name, 'unit_id' => $unitId, 'program_id' => $progs[$r[4]][0] ?? null])->id;
             }
         }
     }
@@ -239,7 +242,7 @@ class DemoSeeder extends Seeder
             $this->controls[$code] = $control;
             ControlAssessment::create(['control_id' => $control->id, 'tested_at' => $last, 'tester_id' => $auditor?->id, 'design_eff' => $des, 'operating_eff' => $ope,
                 'note' => $ope <= 2 ? 'Pelaksanaan belum konsisten di seluruh kantor; perlu penguatan.' : 'Kontrol berjalan sesuai desain berdasarkan sampel pengujian SKAI.']);
-            ControlAssessment::create(['control_id' => $control->id, 'tested_at' => Carbon::parse($last)->subMonths(6)->toDateString(), 'tester_id' => $auditor?->id,
+            ControlAssessment::create(['control_id' => $control->id, 'tested_at' => Carbon::parse($last)->subMonthsNoOverflow(6)->toDateString(), 'tester_id' => $auditor?->id,
                 'design_eff' => max(1, $des - $this->between(0, 1)), 'operating_eff' => max(1, $ope - $this->between(0, 1)), 'note' => 'Pengujian semester sebelumnya.']);
         }
     }
@@ -253,18 +256,21 @@ class DemoSeeder extends Seeder
     {
         $criteria = CriteriaVersion::current();
         $manager = $this->user('risk_manager');
-        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m'));
+        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonthsNoOverflow($i)->format('Y-m'));
         $year = (int) now()->year;
         foreach ($this->d['risks'] as $r) {
             [$code, $name, $ownerKey, $cat, $obj, $proc, $cause, $event, $impact, $src, $inh, $res, $tgt, $treat, $status, $trend, $due, $ctrls, $exp, $created] = $r;
             [$srcType, $srcKind] = explode(':', $src);
             $owner = $this->people[$ownerKey];
             $category = $this->category($cat);
+            $meta = $r[22] ?? [];
             $risk = new Risk([
-                'code' => str_replace('R-', "R-{$year}-", $code), 'name' => $name, 'unit_id' => $owner->unit_id, 'objective_id' => $this->objectives[$obj] ?? null, 'process_id' => $this->processes[$proc] ?? null,
+                'code' => str_replace('R-', "R-{$year}-", $code), 'name' => $name, 'unit_id' => isset($meta['unit']) ? $this->units[$meta['unit']] : $owner->unit_id, 'objective_id' => $this->objectives[$obj] ?? null, 'process_id' => $this->processes[$proc] ?? null,
                 'scope_id' => isset($r[21]) ? $this->scopes[$r[21]] : null, 'category_id' => $category->id, 'owner_id' => $owner->id,
                 'cause' => ucfirst($cause), 'event' => ucfirst($event), 'impact' => ucfirst($impact), 'source_type' => $srcType, 'source_kind' => $srcKind,
-                'existing_controls' => $ctrls ? 'Kontrol yang ada: ' . implode('; ', array_map(fn ($c) => $this->d['controls'][$c][0], $ctrls)) . '.' : 'Belum ada kontrol formal.',
+                'existing_controls' => $meta['controls_text'] ?? ($ctrls ? 'Kontrol yang ada: ' . implode('; ', array_map(fn ($c) => $this->d['controls'][$c][0], $ctrls)) . '.' : 'Belum ada kontrol formal.'),
+                'map_area' => $meta['map_area'] ?? null, 'activity_group' => $meta['activity_group'] ?? null, 'activity' => $meta['activity'] ?? null,
+                'event_type' => $meta['event_type'] ?? null, 'owner_position' => $meta['owner_position'] ?? null, 'catalog_ref' => $meta['catalog_ref'] ?? null,
                 'treatment' => $treat, 'status' => $status, 'due_date' => $due, 'criteria_version_id' => $criteria?->id,
                 'inherent_l' => $inh[0], 'inherent_i' => $inh[1], 'residual_l' => $res[0], 'residual_i' => $res[1], 'target_l' => $tgt[0], 'target_i' => $tgt[1],
                 'inherent_exposure' => $exp[0] * 1e6, 'residual_exposure' => $exp[1] * 1e6, 'target_exposure' => $exp[2] * 1e6,
@@ -332,10 +338,10 @@ class DemoSeeder extends Seeder
                 $due = now()->startOfMonth()->addMonths($months)->addDays($this->between(9, 26));
                 $start = Carbon::parse($r[19])->addDays($this->between(5, 20));
                 if ($start->gte($due)) {
-                    $start = $due->copy()->subMonths(2);
+                    $start = $due->copy()->subMonthsNoOverflow(2);
                 }
                 $plan = ActionPlan::create([
-                    'code' => "AP-{$year}-" . str_pad((string) $n, 3, '0', STR_PAD_LEFT), 'risk_id' => $risk->id, 'title' => $title, 'description' => 'Rencana perlakuan untuk risiko ' . $risk->code . '.', 'pic_id' => $risk->owner_id, 'unit_id' => $risk->unit_id,
+                    'code' => "AP-{$year}-" . str_pad((string) $n, 3, '0', STR_PAD_LEFT), 'risk_id' => $risk->id, 'title' => $title, 'description' => ($risk->catalog_ref ? 'Rencana tindak pengendalian (RTP) untuk risiko ' . $risk->code . ' — ' . $risk->catalog_ref . ', jabatan pemilik: ' . $risk->owner_position : 'Rencana perlakuan untuk risiko ' . $risk->code) . '.', 'pic_id' => $risk->owner_id, 'unit_id' => $risk->unit_id,
                     'budget' => $budget * 1e6, 'actual_cost' => round($budget * 1e6 * min(100, $prog) / 100 * (0.8 + $this->rnd() * 0.3), -4), 'priority' => $prio, 'start_date' => $start, 'due_date' => $due, 'progress' => $prog,
                     'expected_dl' => $prog < 100 && $risk->residual_l > $risk->target_l ? 1 : 0, 'expected_di' => $prog < 100 && $risk->residual_i > $risk->target_i && $this->rnd() > 0.5 ? 1 : 0,
                     'completed_at' => $prog >= 100 ? min($due->copy()->subDays($this->between(0, 15)), now()) : null,
@@ -356,7 +362,7 @@ class DemoSeeder extends Seeder
 
     private function seedKris(): void
     {
-        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m-01'));
+        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonthsNoOverflow($i)->format('Y-m-01'));
         $alerts = app(\App\Services\AlertService::class);
         foreach ($this->d['kris'] as $i => [$name, $unit, $riskCode, $warn, $crit, $dec, $values]) {
             $risk = $this->risks[$riskCode];
@@ -398,11 +404,11 @@ class DemoSeeder extends Seeder
     private function seedReviews(): void
     {
         $manager = $this->user('risk_manager');
-        $quarter = 'Q' . now()->subMonths(2)->quarter;
+        $quarter = 'Q' . now()->subMonthsNoOverflow(2)->quarter;
         foreach ($this->d['reviews'] as [$code, $prev, $cur, $note]) {
             $risk = $this->risks[$code];
             $at = now()->subDays($this->between(5, 40));
-            $this->mk(Review::class, ['period_type' => 'quarterly', 'period' => now()->subMonths(2)->year . "-{$quarter}", 'risk_id' => $risk->id, 'previous_score' => $prev, 'current_score' => $cur,
+            $this->mk(Review::class, ['period_type' => 'quarterly', 'period' => now()->subMonthsNoOverflow(2)->year . "-{$quarter}", 'risk_id' => $risk->id, 'previous_score' => $prev, 'current_score' => $cur,
                 'trend' => $cur > $prev ? 'up' : ($cur < $prev ? 'down' : 'flat'), 'note' => $note, 'decision' => $cur >= 15 ? 'escalate' : ($cur > $prev ? 'change_treatment' : 'continue'),
                 'reviewer_id' => $manager?->id, 'signed_at' => $at, 'created_at' => $at]);
         }
@@ -558,7 +564,7 @@ class DemoSeeder extends Seeder
             ['register', 'pdf', 'risk_manager', 4, 'Kantor Cabang Kulon Progo'], ['executive', 'pdf', 'risk_manager', 8, 'Kantor Cabang Sleman']];
         foreach ($jobs as [$type, $format, $role, $days, $office]) {
             $at = now()->subDays($days)->setTime($this->between(8, 16), $this->between(0, 59));
-            $params = ['office' => $this->officeKey($office)] + ($type === 'quarterly' ? ['year' => now()->year, 'quarter' => now()->subMonths(2)->quarter] : []);
+            $params = ['office' => $this->officeKey($office)] + ($type === 'quarterly' ? ['year' => now()->year, 'quarter' => now()->subMonthsNoOverflow(2)->quarter] : []);
             $this->mk(\App\Models\ReportJob::class, ['user_id' => $by($role)?->id, 'type' => $type, 'format' => $format, 'params' => $params,
                 'status' => 'done', 'finished_at' => $at->copy()->addSeconds(4), 'created_at' => $at]);
         }

@@ -53,13 +53,15 @@ class RiskController extends Controller
             'objective_id' => ['nullable', 'integer'], 'process_id' => ['nullable', 'integer'], 'scope_id' => ['nullable', 'integer'], 'trend' => ['nullable', Rule::in(['up', 'flat', 'down'])],
             'mode' => ['nullable', Rule::in(['inherent', 'residual', 'target'])], 'l' => ['nullable', 'integer', 'between:1,5'], 'i' => ['nullable', 'integer', 'between:1,5'],
             'no_controls' => ['nullable', 'boolean'], 'period' => ['nullable', 'date_format:Y'],
+            'map_area' => ['nullable', Rule::in(array_keys(config('manrisk.risk_map.areas')))], 'event_type' => ['nullable', Rule::in(array_keys(config('manrisk.risk_map.event_types')))],
             'sort' => ['nullable', Rule::in(['code', 'name', 'residual_score', 'inherent_score', 'updated_at', 'due_date'])], 'dir' => ['nullable', Rule::in(['asc', 'desc'])],
             'per_page' => ['nullable', 'integer', 'between:10,100'],
         ]);
         $q = $this->scopeOffice($this->scopeUnits(Risk::query())); // kantor aktif (header) ∩ cakupan unit pengguna
         if (!empty($f['q'])) {
             $term = '%' . addcslashes($f['q'], '%_\\') . '%';
-            $q->where(fn ($w) => $w->where('code', 'like', $term)->orWhere('name', 'like', $term)->orWhere('event', 'like', $term)->orWhere('cause', 'like', $term)->orWhere('impact', 'like', $term));
+            $q->where(fn ($w) => $w->where('code', 'like', $term)->orWhere('name', 'like', $term)->orWhere('event', 'like', $term)->orWhere('cause', 'like', $term)->orWhere('impact', 'like', $term)
+                ->orWhere('activity', 'like', $term)->orWhere('activity_group', 'like', $term)->orWhere('owner_position', 'like', $term));
         }
         foreach (['level' => 'residual_level', 'evaluation' => 'evaluation'] as $k => $col) {
             if (!empty($f[$k])) {
@@ -69,7 +71,7 @@ class RiskController extends Controller
         if (!empty($f['ids'])) {
             $q->whereIn('id', array_slice(array_map('intval', explode(',', $f['ids'])), 0, 500));
         }
-        foreach (['owner_id', 'objective_id', 'process_id', 'scope_id', 'trend'] as $k) {
+        foreach (['owner_id', 'objective_id', 'process_id', 'scope_id', 'trend', 'map_area', 'event_type'] as $k) {
             if (!empty($f[$k])) {
                 $q->where($k, $f[$k]);
             }
@@ -128,6 +130,7 @@ class RiskController extends Controller
         if ($format === 'xlsx') {
             return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\ReportExport('register', $data), $file);
         }
+        \App\Services\ReportService::raiseMemory('512M');
         return \Barryvdh\DomPDF\Facade\Pdf::loadView('reports.register', $data)->setPaper('a4', 'landscape')->download($file);
     }
 

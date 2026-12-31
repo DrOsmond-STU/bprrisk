@@ -55,7 +55,7 @@ class ReportExport implements FromArray, WithHeadings, ShouldAutoSize, WithStyle
             'kri' => ['Kode', 'Nama', 'Satuan', 'Risiko', 'Pemilik', 'Arah', 'Ambang Waspada', 'Ambang Kritis', 'Nilai Terakhir', 'Status'],
             'incidents' => ['Kode', 'Tanggal', 'Judul', 'Risiko', 'Unit', 'Status', 'Kerugian (Rp)', 'Penyebab', 'Tindakan Korektif'],
             'quarterly' => ['Kode', 'Risiko', 'Taksonomi', 'Kode OJK', 'Unit', 'Pemilik', 'Skor Inheren', 'Eksposur Inheren (Rp)', "Target TW{$this->data['quarter']}", 'Target Eksposur (Rp)', 'Realisasi Skor', 'Realisasi Eksposur (Rp)', 'Level', 'Capaian'],
-            default => ['Kode', 'Nama Risiko', 'Unit', 'Kategori', 'Pemilik', 'Penyebab', 'Peristiwa', 'Dampak', 'Sumber', 'Kontrol Ada', 'L Inh', 'I Inh', 'Skor Inh', 'L Res', 'I Res', 'Skor Res', 'Level', 'Evaluasi', 'Skor Target', 'Treatment', 'Status', 'Tren'],
+            default => ['Kode', 'Nama Risiko', 'Unit', 'Kategori', 'Pemilik', 'Area Pemetaan', 'Grup Kegiatan', 'Aktivitas', 'Jenis Kejadian', 'Jabatan Pemilik Risiko', 'Penyebab', 'Peristiwa', 'Dampak', 'Sumber', 'Kontrol Ada', 'L Inh', 'I Inh', 'Skor Inh', 'L Res', 'I Res', 'Skor Res', 'Level', 'Evaluasi', 'Skor Target', 'Treatment', 'Status', 'Tren'],
         };
     }
 
@@ -95,7 +95,8 @@ class ReportExport implements FromArray, WithHeadings, ShouldAutoSize, WithStyle
             'controls' => $d['controls']->map(fn ($c) => [$c->code, $c->name, $c->type, $c->mode, $c->frequency, $c->owner?->name, $c->design_eff, $c->operating_eff, $c->last_tested_at?->format('Y-m-d'), $c->next_test_at?->format('Y-m-d'), $c->risks->pluck('code')->implode(', ')])->all(),
             'kri' => $d['kris']->map(fn ($k) => [$k->code, $k->name, $k->unit, $k->risk?->code, $k->owner?->name, $k->direction, $k->threshold_warn, $k->threshold_crit, $k->last_value, $k->status])->all(),
             'incidents' => $d['incidents']->map(fn ($i) => [$i->code, $i->occurred_at->format('Y-m-d H:i'), $i->title, $i->risk?->code, $i->unit?->name, config('manrisk.incident_statuses')[$i->status] ?? $i->status, $i->loss_amount, $i->cause, $i->corrective_action])->all(),
-            default => $d['risks']->map(fn ($r) => [$r->code, $r->name, $r->unit?->name, $r->category?->name, $r->owner?->name, $r->cause, $r->event, $r->impact, $r->source_type . '/' . $r->source_kind, $r->existing_controls,
+            default => $d['risks']->map(fn ($r) => [$r->code, $r->name, $r->unit?->name, $r->category?->name, $r->owner?->name,
+                config('manrisk.risk_map.areas')[$r->map_area] ?? '', $r->activity_group, $r->activity, config('manrisk.risk_map.event_types')[$r->event_type] ?? '', $r->owner_position, $r->cause, $r->event, $r->impact, $r->source_type . '/' . $r->source_kind, $r->existing_controls,
                 $r->inherent_l, $r->inherent_i, $r->inherent_score, $r->residual_l, $r->residual_i, $r->residual_score, Scoring::levelLabel($r->residual_level), Scoring::EVALUATIONS[$r->evaluation] ?? $r->evaluation, $r->target_score,
                 config('manrisk.treatments')[$r->treatment] ?? $r->treatment, config('manrisk.risk_statuses')[$r->status] ?? $r->status, $r->trend])->all(),
         };

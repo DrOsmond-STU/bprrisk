@@ -38,7 +38,7 @@ class DashboardController extends Controller
         }
         $plans = $risks->flatMap->actionPlans->whereNull('cancelled_at');
         $overdue = $plans->filter(fn ($p) => $p->progress < 100 && $p->due_date && $p->due_date->lt(now()->startOfDay()));
-        $periods = collect(range(5, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m'));
+        $periods = collect(range(5, 0))->map(fn ($i) => now()->subMonthsNoOverflow($i)->format('Y-m'));
         $riskIds = $risks->pluck('id');
         $trend = RiskSnapshot::whereIn('period', $periods)->whereIn('risk_id', $riskIds)->selectRaw('period, avg(residual_score) as avg_score, count(*) as n')->groupBy('period')->orderBy('period')->get()->keyBy('period');
         $metrics = $this->metrics($risks);
@@ -125,7 +125,7 @@ class DashboardController extends Controller
             return ['id' => $c->id, 'name' => $c->name, 'appetite' => $c->appetite, 'tolerance' => $c->tolerance, 'n' => $rs->count(), 'max' => $max,
                 'status' => $max > $c->tolerance ? 'breach' : ($max > $c->appetite ? 'watch' : 'ok')];
         });
-        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m'));
+        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonthsNoOverflow($i)->format('Y-m'));
         $snap = RiskSnapshot::whereIn('period', $periods)->when($officeUnits !== null, fn ($q) => $q->whereIn('risk_id', $officeRisks()))->get()->groupBy('period');
         $trend = $periods->map(fn ($p) => ['period' => $p,
             'high' => $snap->get($p, collect())->whereIn('level', ['high', 'very_high'])->count(),

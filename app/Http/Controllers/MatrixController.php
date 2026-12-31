@@ -44,7 +44,7 @@ class MatrixController extends Controller
     public function residual(Request $request)
     {
         $this->authorize('viewAny', Risk::class);
-        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonths($i)->format('Y-m'));
+        $periods = collect(range(11, 0))->map(fn ($i) => now()->subMonthsNoOverflow($i)->format('Y-m'));
         [$base, $f] = $this->base($request);
         $risks = $base->with(['snapshots' => fn ($q) => $q->whereIn('period', $periods)->orderBy('period'), 'unit:id,name'])->orderByDesc('residual_score')->get();
         return Inertia::render('Risks/Residual', $this->scopeProps($f) + [

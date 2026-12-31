@@ -7,20 +7,20 @@ import Pagination from '../../Components/Pagination.vue';
 import Field from '../../Components/Field.vue';
 const props = defineProps({ risks: Object, filters: Object, units: Array, categories: Array, owners: Array, objectives: Array, processes: { type: Array, default: () => [] }, scopes: { type: Array, default: () => [] }, can: Object });
 const L = usePage().props.labels;
-const f = reactive({ q: props.filters.q || '', unit_id: props.filters.unit_id || '', category_id: props.filters.category_id || '', level: props.filters.level || '', status: props.filters.status || '', evaluation: props.filters.evaluation || '', owner_id: props.filters.owner_id || '', objective_id: props.filters.objective_id || '', process_id: props.filters.process_id || '', scope_id: props.filters.scope_id || '', trend: props.filters.trend || '', mode: props.filters.mode || '', l: props.filters.l || '', i: props.filters.i || '', no_controls: props.filters.no_controls || '', period: props.filters.period || '', ids: props.filters.ids || '', per_page: props.filters.per_page || '', sort: props.filters.sort || 'residual_score', dir: props.filters.dir || 'desc' });
+const f = reactive({ q: props.filters.q || '', unit_id: props.filters.unit_id || '', category_id: props.filters.category_id || '', level: props.filters.level || '', status: props.filters.status || '', evaluation: props.filters.evaluation || '', owner_id: props.filters.owner_id || '', objective_id: props.filters.objective_id || '', process_id: props.filters.process_id || '', map_area: props.filters.map_area || '', event_type: props.filters.event_type || '', scope_id: props.filters.scope_id || '', trend: props.filters.trend || '', mode: props.filters.mode || '', l: props.filters.l || '', i: props.filters.i || '', no_controls: props.filters.no_controls || '', period: props.filters.period || '', ids: props.filters.ids || '', per_page: props.filters.per_page || '', sort: props.filters.sort || 'residual_score', dir: props.filters.dir || 'desc' });
 const active = () => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== null));
 const exportUrl = (fmt) => `/risks/export?${new URLSearchParams({ ...active(), format: fmt })}`;
 // Filter ganda (mis. dari dashboard "Tinggi & sangat tinggi") tetap dapat dipilih di dropdown
 const levelOpts = { ...L.levels, 'high,very_high': `${L.levels.high} & ${L.levels.very_high}` };
 const evalOpts = { ...L.evaluations, 'escalate,critical': 'Perlu eskalasi & kritis', 'treat,escalate,critical': 'Perlu penanganan ke atas' };
 const procName = (id) => props.processes.find((p) => p.id == id)?.name || `#${id}`;
-const scopeQs = () => new URLSearchParams(Object.fromEntries(Object.entries(active()).filter(([k]) => ['unit_id', 'category_id', 'level', 'status', 'evaluation', 'owner_id', 'objective_id', 'process_id', 'scope_id', 'q'].includes(k)))).toString();
+const scopeQs = () => new URLSearchParams(Object.fromEntries(Object.entries(active()).filter(([k]) => ['unit_id', 'category_id', 'level', 'status', 'evaluation', 'owner_id', 'objective_id', 'process_id', 'scope_id', 'map_area', 'event_type', 'q'].includes(k)))).toString();
 const modeLabel = { inherent: 'inheren', residual: 'residual', target: 'target' };
 let t;
 const apply = () => router.get('/risks', Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== null)), { preserveState: true, replace: true });
 watch(f, () => { clearTimeout(t); t = setTimeout(apply, 350); });
 const sortBy = (c) => { if (f.sort === c) f.dir = f.dir === 'asc' ? 'desc' : 'asc'; else { f.sort = c; f.dir = c === 'name' || c === 'code' ? 'asc' : 'desc'; } };
-const reset = () => Object.assign(f, { q: '', unit_id: '', category_id: '', level: '', status: '', evaluation: '', owner_id: '', objective_id: '', process_id: '', scope_id: '', trend: '', mode: '', l: '', i: '', no_controls: '', period: '', ids: '' });
+const reset = () => Object.assign(f, { q: '', unit_id: '', category_id: '', level: '', status: '', evaluation: '', owner_id: '', objective_id: '', process_id: '', map_area: '', event_type: '', scope_id: '', trend: '', mode: '', l: '', i: '', no_controls: '', period: '', ids: '' });
 </script>
 <template>
   <Head title="Risk Register" />
@@ -45,13 +45,15 @@ const reset = () => Object.assign(f, { q: '', unit_id: '', category_id: '', leve
     <Field v-model="f.evaluation" type="select" label="Evaluasi" :options="evalOpts" empty="Semua" />
     <Field v-model="f.status" type="select" label="Status" :options="{ active: 'Aktif (belum ditutup)', ...L.risk_statuses }" empty="Semua" />
     <Field v-model="f.owner_id" type="select" label="Pemilik" :options="owners" empty="Semua" />
+    <Field v-model="f.map_area" type="select" label="Area pemetaan" :options="Object.fromEntries(Object.entries(L.map_areas).map(([k, v]) => [k, `${k} · ${v}`]))" empty="Semua" />
+    <Field v-model="f.event_type" type="select" label="Jenis kejadian" :options="L.event_types" empty="Semua" />
     <Field v-model="f.objective_id" type="select" label="Sasaran" :options="objectives.map((o) => ({ id: o.id, name: o.code }))" empty="Semua" />
     <button type="button" class="btn ghost c-indigo" @click="reset">Reset</button>
   </div></div>
   <div class="card"><div class="card-b flush tbl-wrap"><table class="tbl">
     <thead><tr><th class="sortable" :class="{ on: f.sort === 'code' }" @click="sortBy('code')">Kode</th><th class="sortable" :class="{ on: f.sort === 'name' }" @click="sortBy('name')">Risiko</th><th>Unit / Pemilik</th><th>Kategori</th><th class="num sortable" :class="{ on: f.sort === 'inherent_score' }" @click="sortBy('inherent_score')">Inheren</th><th class="num sortable" :class="{ on: f.sort === 'residual_score' }" @click="sortBy('residual_score')">Residual</th><th>Level</th><th>Evaluasi</th><th>Status</th><th class="num">AP / Ktrl / KRI</th></tr></thead>
     <tbody>
-      <tr v-for="r in risks.data" :key="r.id" class="click" @click="router.visit(`/risks/${r.id}`)"><td><span class="code-link">{{ r.code }}</span></td><td class="wrap"><div class="t-main">{{ r.name }}</div><div class="t-sub clamp">{{ r.event }}</div></td><td class="t-sub">{{ r.unit?.name }}<br>{{ r.owner?.name }}</td><td class="t-sub">{{ r.category?.name }}</td><td class="num mono">{{ r.inherent_score }}</td><td class="num mono"><b>{{ r.residual_score }}</b> <span class="muted" style="font-size:11px">({{ r.residual_l }}×{{ r.residual_i }})</span></td><td><Pill kind="level" :value="r.residual_level" /></td><td><Pill kind="evaluation" :value="r.evaluation" /></td><td><Pill :value="r.status" /></td><td class="num mono">{{ r.action_plans_count }} / {{ r.controls_count }} / {{ r.kris_count }}</td></tr>
+      <tr v-for="r in risks.data" :key="r.id" class="click" @click="router.visit(`/risks/${r.id}`)"><td><span class="code-link">{{ r.code }}</span></td><td class="wrap"><div class="t-main">{{ r.name }}</div><div class="t-sub clamp">{{ r.event }}</div><div v-if="r.map_area" class="t-sub" style="margin-top:2px"><span class="pill">{{ r.map_area }} · {{ L.map_areas[r.map_area] }}</span> <span v-if="r.activity_group">{{ r.activity_group }}</span></div></td><td class="t-sub">{{ r.unit?.name }}<br>{{ r.owner?.name }}</td><td class="t-sub">{{ r.category?.name }}</td><td class="num mono">{{ r.inherent_score }}</td><td class="num mono"><b>{{ r.residual_score }}</b> <span class="muted" style="font-size:11px">({{ r.residual_l }}×{{ r.residual_i }})</span></td><td><Pill kind="level" :value="r.residual_level" /></td><td><Pill kind="evaluation" :value="r.evaluation" /></td><td><Pill :value="r.status" /></td><td class="num mono">{{ r.action_plans_count }} / {{ r.controls_count }} / {{ r.kris_count }}</td></tr>
       <tr v-if="!risks.data.length"><td colspan="10"><div class="empty">Tidak ada risiko yang cocok dengan filter.</div></td></tr>
     </tbody></table></div><Pagination :data="risks" /></div>
 </template>

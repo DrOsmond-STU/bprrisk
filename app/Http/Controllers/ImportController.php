@@ -80,7 +80,7 @@ class ImportController extends Controller
 
     private function render(string $type, ?array $preview = null)
     {
-        return Inertia::render('Imports/Index', ['type' => $type, 'columns' => $type === 'kri' ? ImportService::KRI_COLUMNS : ImportService::RISK_COLUMNS, 'max' => ImportService::MAX_ROWS] + ($preview ? ['preview' => $preview] : []));
+        return Inertia::render('Imports/Index', ['type' => $type, 'columns' => $type === 'kri' ? ImportService::KRI_COLUMNS : ImportService::RISK_COLUMNS + array_map(fn ($l) => "{$l} (opsional)", ImportService::RISK_MAP_COLUMNS), 'max' => ImportService::MAX_ROWS] + ($preview ? ['preview' => $preview] : []));
     }
 
     private function guard(Request $request, string $type): void
